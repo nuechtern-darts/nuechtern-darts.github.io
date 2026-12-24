@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import { useApp } from "@/data/AppProvider";
 import { useColl } from "@/data/hooks";
 import type { Tournament } from "@/data/types";
+import { deviceId } from "@/lib/device";
 import { describeGame, isX01, startMatch } from "@/logic/evening";
 import { useEvening, usePlayers } from "@/logic/useEvening";
 import { Button, Card, Divider, Row, SectionTitle } from "@/ui/bits";
@@ -112,17 +113,17 @@ function Running({ t }: { t: Tournament }) {
         <div className="grid gap-2 sm:grid-cols-2 wide:gap-4">
           {free.map(({ b, match: m }) =>
             m ? (
-              <div key={b} className="up flex items-center gap-3 rounded-[10px] bg-card p-3">
+              <div key={b} className="up flex min-w-0 items-center gap-3 rounded-[10px] bg-card p-3">
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] font-bold uppercase tracking-wide text-mut">Scheibe {b} ist frei · {m.label}</div>
-                  <div className="truncate text-[18px] font-extrabold uppercase">
+                  <div className="break-words text-[18px] font-extrabold uppercase leading-tight">
                     {name(m.playerA)} <span className="text-mut">v</span> {name(m.playerB)}
                   </div>
                 </div>
                 <Button
-                  className="!min-h-[44px] !px-4 !text-[15px] uppercase"
+                  className="!min-h-[44px] shrink-0 !px-4 !text-[15px] uppercase"
                   onClick={async () => {
-                    const g = await startMatch(store, t, m, b);
+                    const g = await startMatch(store, t, m, b, deviceId());
                     router.push(`/spiel/?id=${encodeURIComponent(g.id)}`);
                   }}
                 >

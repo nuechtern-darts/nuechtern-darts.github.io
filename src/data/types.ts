@@ -73,7 +73,7 @@ export type Game = Doc & {
   startedAt: number | null;
   finishedAt: number | null;
   result: Result | null;
-  /** Online: the phone that counts this game (others watch). Set with the first input. */
+  /** Online: the phone that counts this game (others watch). Set when a tournament match is started, else with the first input. */
   scorer?: string | null;
   /** Free game that was given up ("Spiel abbrechen"): not offered to play on any more. */
   abandoned?: boolean;

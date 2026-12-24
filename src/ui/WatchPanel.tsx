@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { Button } from "./bits";
 
-/** Shown instead of the keypad while another phone counts this game. */
-export function WatchPanel({ onTakeOver }: { onTakeOver: () => void }) {
+/** Shown instead of the keypad while another phone counts this game. `fresh`: nobody has thrown yet, so taking over needs no question. */
+export function WatchPanel({ onTakeOver, fresh = false }: { /** null: the match is over. */ onTakeOver: (() => void) | null; fresh?: boolean }) {
   const [ask, setAsk] = useState(false);
   return (
     <div className="mt-auto flex flex-col gap-2 rounded-[10px] bg-card p-4">
@@ -13,9 +13,9 @@ export function WatchPanel({ onTakeOver }: { onTakeOver: () => void }) {
         Du schaust zu
       </div>
       <p className="text-[15px] text-mut">
-        {ask ? "Ab jetzt zählt dieses Handy, das andere schaut dann nur noch zu. Nur nötig, wenn das andere Handy ausfällt." : "Gezählt wird auf einem anderen Handy. Du siehst jeden Dart live."}
+        {ask ? "Ab jetzt zählt dieses Handy, das andere schaut dann nur noch zu. Nur nötig, wenn das andere Handy ausfällt." : fresh ? "Dieses Match wird auf einem anderen Handy gezählt. Du siehst jeden Dart live. Soll dieses Handy zählen, tipp auf den Knopf." : "Gezählt wird auf einem anderen Handy. Du siehst jeden Dart live."}
       </p>
-      {ask ? (
+      {!onTakeOver ? null : ask ? (
         <div className="grid grid-cols-2 gap-2">
           <Button kind="plain" onClick={() => setAsk(false)}>
             Abbrechen
@@ -23,8 +23,8 @@ export function WatchPanel({ onTakeOver }: { onTakeOver: () => void }) {
           <Button onClick={onTakeOver}>Ja, hier zählen</Button>
         </div>
       ) : (
-        <Button kind="plain" onClick={() => setAsk(true)}>
-          Hier weiterzählen
+        <Button kind="plain" onClick={fresh ? onTakeOver : () => setAsk(true)}>
+          {fresh ? "Hier zählen" : "Hier weiterzählen"}
         </Button>
       )}
     </div>

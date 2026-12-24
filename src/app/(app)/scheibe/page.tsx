@@ -5,7 +5,8 @@ import { Suspense, useEffect, useState } from "react";
 import { useApp } from "@/data/AppProvider";
 import { useDoc } from "@/data/hooks";
 import { resultLocked, startMatch } from "@/logic/evening";
-import { useEvening, usePlayers, useSaveGame, useWatching } from "@/logic/useEvening";
+import { useEvening, usePlayers, useCountedElsewhere, useSaveGame, useWatching } from "@/logic/useEvening";
+import { deviceId } from "@/lib/device";
 import { chooseEvening } from "@/lib/viewPrefs";
 import { Button } from "@/ui/bits";
 import GameScreen from "@/ui/GameScreen";
@@ -46,12 +47,13 @@ function Scheibe() {
   const planned = slot ? view?.games.get(slot) : undefined;
   const game = heldGame ?? (planned && !planned.result ? planned : undefined);
   const watch = useWatching(game);
+  const elsewhere = useCountedElsewhere(game);
 
   // Start the planned match automatically, unless a result is still on screen.
   useEffect(() => {
     // Only when the server has confirmed the plan, so an old copy never starts a wrong match.
     if (!t || t.status === "cancelled" || !settled || !match || planned || held) return;
-    void startMatch(store, t, match, board).catch(() => {});
+    void startMatch(store, t, match, board, deviceId()).catch(() => {});
   }, [t, settled, match, planned, held, store, board]);
 
   if (t === undefined || (t && !view)) return <Shell bare><div className="late p-6 text-mut">Lädt …</div></Shell>;
@@ -96,7 +98,7 @@ function Scheibe() {
               </div>
               <div className="text-mut">{match.label}</div>
               <Button
-                onClick={() => void startMatch(store, t, match, board)}
+                onClick={() => void startMatch(store, t, match, board, deviceId())}
               >
                 Match starten
               </Button>
@@ -129,6 +131,8 @@ function Scheibe() {
         players={players}
         watch={watch}
         locked={locked}
+        elsewhere={elsewhere}
+        over={t.status === "finished"}
         title={[`Scheibe ${board}`, view.matches.find((m) => m.id === game.slotId)?.label].filter(Boolean).join(" · ")}
         onBack={home}
         onSave={(g) => {

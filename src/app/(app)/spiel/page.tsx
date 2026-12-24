@@ -6,7 +6,7 @@ import { useApp } from "@/data/AppProvider";
 import { useColl, useDoc } from "@/data/hooks";
 import { DEFAULT_SETTINGS } from "@/game/x01";
 import { newFreeGame, pairingChanged, resultLocked } from "@/logic/evening";
-import { usePlayers, useSaveGame, useWatching } from "@/logic/useEvening";
+import { useCountedElsewhere, usePlayers, useSaveGame, useWatching } from "@/logic/useEvening";
 import { Button, Segmented } from "@/ui/bits";
 import { BOT_MAX, BOT_MIN, botClass, botId } from "@/logic/bots";
 import { PlayerPicker } from "@/ui/PlayerPicker";
@@ -41,6 +41,8 @@ function PlayGame({ id }: { id: string }) {
   const players = usePlayers();
   const save = useSaveGame();
   const watch = useWatching(game);
+  const elsewhere = useCountedElsewhere(game);
+  const [leaving, setLeaving] = useState(false);
   if (game === undefined) return <Shell bare><div className="late p-6 text-mut">Lädt …</div></Shell>;
   if (!game)
     return (
@@ -71,6 +73,17 @@ function PlayGame({ id }: { id: string }) {
     if (tid) chooseEvening(tid);
     router.push("/");
   };
+  // Given up on another phone while this one still showed it.
+  if (game.abandoned && !game.result && !leaving)
+    return (
+      <Shell bare>
+        <div className="safe-x safe-top flex min-h-[100dvh] flex-col items-center justify-center gap-4 text-center">
+          <div className="text-[22px] font-semibold">Spiel abgebrochen</div>
+          <p className="max-w-[360px] text-[15px] text-mut">Dieses Spiel wurde beendet, hier wird nicht mehr gezählt.</p>
+          <Button onClick={home}>Zur Übersicht</Button>
+        </div>
+      </Shell>
+    );
   // An earlier result was corrected while this match stood open, still without a dart.
   if (t && t.status !== "cancelled" && games && pairingChanged(t, games, game))
     return (
@@ -93,10 +106,15 @@ function PlayGame({ id }: { id: string }) {
         players={players}
         watch={watch}
         locked={locked}
+        elsewhere={elsewhere}
+        over={t?.status === "finished"}
         title={t ? `${title} · ${t.name}${t.status === "cancelled" ? " (abgebrochen)" : ""}` : title}
         onBack={() => {
           // "Spiel abbrechen" is final: the game is not offered to play on.
-          if (!tid && !game.result && !watch && game.turns.length > 0) void store.put("games", { ...game, abandoned: true }).catch(() => {});
+          if (!tid && !game.result && !watch && game.turns.length > 0) {
+            setLeaving(true);
+            void store.put("games", { ...game, abandoned: true }).catch(() => {});
+          }
           home();
         }}
         onSave={(g) => {

@@ -41,16 +41,21 @@ type Props = {
   watch?: (() => void) | null;
   /** The result can no longer be changed: a match that depends on it is already being played. */
   locked?: boolean;
+  /** The match is over and was counted on another phone. */
+  elsewhere?: boolean;
+  /** The whole tournament is finished. */
+  over?: boolean;
 };
 
 type Edit = { turn: number; dart: number } | null;
 type Flash = { key: number; text: string; sub?: string; kind: "180" | "leg" | "set" | "bust" } | null;
 
-export default function Scoring({ game, players, title, onSave, onBack, next, watch, locked }: Props) {
+export default function Scoring({ game, players, title, onSave, onBack, next, watch, locked, elsewhere = false, over = false }: Props) {
   const [mult, setMult] = useState<Multiplier>(1);
   const [edit, setEdit] = useState<Edit>(null);
   // Who only watches cannot correct anything, also not once the match is over.
-  if (watch && edit) setEdit(null);
+  const passive = !!watch || elsewhere;
+  if (passive && edit) setEdit(null);
   const [history, setHistory] = useState(false);
   const [flash, setFlash] = useState<Flash>(null);
   const flashKey = useRef(0);
@@ -115,7 +120,7 @@ export default function Scoring({ game, players, title, onSave, onBack, next, wa
     called.current = Math.min(called.current, turns.length);
     if (turns !== game.turns) onSave(g);
   };
-  const camera = useCameraCounts() && !watch && !locked;
+  const camera = useCameraCounts() && !passive && !locked;
   const count = useCameraVisits(game, camera, cameraTurns);
 
   const name = (i: number) => players.get(game.players[i])?.name ?? `Spieler ${i + 1}`;
@@ -186,6 +191,8 @@ export default function Scoring({ game, players, title, onSave, onBack, next, wa
 
   const hasBot = game.players.some(isBot);
   const botNext = state.winner === null && state.current !== null && isBot(game.players[state.current]) && !edit && !watch && !count.visit ? game.players[state.current] : null;
+  // DOUBLE or TRIPLE tapped while the bot is about to throw must not wait for the next own dart.
+  if (botNext && mult !== 1) setMult(1);
   const botThrow = useEffectEvent((id: string) => save(addDart(state, game.turns, botDart(state, spreadForAverage(botLevel(id))))));
   const botToThrow = paused ? null : botNext;
   const firstOfTurn = state.currentDarts.length === 0;
@@ -206,6 +213,9 @@ export default function Scoring({ game, players, title, onSave, onBack, next, wa
   const wayOut = checkout?.map((d) => d.label) ?? null;
 
   // A dart of a finished match is being corrected: the keypad comes back for it.
+  // Whoever threw the last dart can take it back at once; later, or on another phone, the app asks first.
+  const [old] = useState(state.winner !== null);
+  const askUndo = over ? "Das Turnier ist schon beendet. Nimmst du den letzten Dart zurück, läuft es wieder." : elsewhere ? "Gezählt hat ein anderes Handy. Nimmst du den letzten Dart zurück, läuft das Match wieder und dieses Handy zählt weiter." : old ? "Das Match ist vorbei. Nimmst du den letzten Dart zurück, läuft es wieder." : null;
   const finished = state.winner !== null && !edit && !kept;
 
   const withSets = game.settings.setsToWin > 0;
@@ -371,7 +381,7 @@ export default function Scoring({ game, players, title, onSave, onBack, next, wa
                       </div>
                     );
                   return (
-                    <button key={k} disabled={!!watch} onClick={() => setEdit(isEdit ? null : { turn: shownTurn, dart: k })} className={`num up min-h-[52px] rounded-lg text-[21px] font-extrabold shadow-[0_1px_0_rgba(0,0,0,0.12)] ${isEdit ? "bg-hi text-white" : "bg-key"}`} aria-label={`Dart ${k + 1}: ${d.label}${watch ? "" : ", antippen zum Korrigieren"}`}>
+                    <button key={k} disabled={passive} onClick={() => setEdit(isEdit ? null : { turn: shownTurn, dart: k })} className={`num up min-h-[52px] rounded-lg text-[21px] font-extrabold shadow-[0_1px_0_rgba(0,0,0,0.12)] ${isEdit ? "bg-hi text-white" : "bg-key"}`} aria-label={`Dart ${k + 1}: ${d.label}${watch ? "" : ", antippen zum Korrigieren"}`}>
                       {d.label}
                     </button>
                   );
@@ -382,8 +392,8 @@ export default function Scoring({ game, players, title, onSave, onBack, next, wa
           )}
         </div>
 
-        {!finished && watch ? (
-          <WatchPanel onTakeOver={watch} />
+        {!finished && passive ? (
+          <WatchPanel onTakeOver={watch ?? null} fresh={game.turns.length === 0} />
         ) : !finished ? (
           <div className="pad mt-auto flex flex-col gap-1.5">
             <div className={`pad-keys relative flex flex-col gap-1.5 ${botToThrow ? "pointer-events-none opacity-40" : ""}`} aria-hidden={botToThrow ? true : undefined}>
@@ -399,7 +409,7 @@ export default function Scoring({ game, players, title, onSave, onBack, next, wa
             )}
           </div>
         ) : (
-          <Result state={state} stats={stats} game={game} name={name} next={next} onBack={onBack} fixing={fixLast !== null} onUndo={locked ? null : (fixLast ?? undoMine)} />
+          <Result state={state} stats={stats} game={game} name={name} next={next} onBack={onBack} fixing={fixLast !== null} ask={askUndo} onUndo={locked ? null : (fixLast ?? undoMine)} />
         )}
       </div>
       )}
@@ -415,7 +425,7 @@ export default function Scoring({ game, players, title, onSave, onBack, next, wa
         </div>
       )}
 
-      {history && <History game={game} state={state} name={name} onClose={() => setHistory(false)} onPick={watch || locked ? null : (turn, dart) => (setEdit({ turn, dart }), setHistory(false))} />}
+      {history && <History game={game} state={state} name={name} onClose={() => setHistory(false)} onPick={passive || locked ? null : (turn, dart) => (setEdit({ turn, dart }), setHistory(false))} />}
     </div>
   );
 }
@@ -462,17 +472,32 @@ export function winnerFirst(score: number[], winner: number): number[] {
   return [score[winner], ...score.filter((_, i) => i !== winner)];
 }
 
-/** Takes back the last dart of a finished match (`fixing`: asks for its right value), or says why that is not possible any more. */
-export function UndoResult({ fixing, onUndo }: { fixing: boolean; onUndo: (() => void) | null }) {
+/** Takes back the last dart of a finished match (`fixing`: asks for its right value), or says why that is not possible any more. `ask`: the question to answer first. */
+export function UndoResult({ fixing, ask, onUndo }: { fixing: boolean; ask: string | null; onUndo: (() => void) | null }) {
+  const [asking, setAsking] = useState(false);
   if (!onUndo) return <p className="self-center px-1 text-[13px] leading-snug text-mut">Steht fest, weil das nächste Match schon läuft. Zum Ändern dort erst alle Darts zurücknehmen.</p>;
+  if (asking)
+    return (
+      <div className="col-span-2 flex flex-col gap-2 rounded-[10px] bg-card p-3">
+        <p className="text-[14px] leading-snug">{ask}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button kind="plain" onClick={() => setAsking(false)} className="!px-2 !text-[15px]">
+            Abbrechen
+          </Button>
+          <Button onClick={onUndo} className="!px-2 !text-[15px]">
+            Ja, zurücknehmen
+          </Button>
+        </div>
+      </div>
+    );
   return (
-    <Button kind="plain" onClick={onUndo} className="!px-2 !text-[15px]">
+    <Button kind="plain" onClick={ask && !fixing ? () => setAsking(true) : onUndo} className="!px-2 !text-[15px]">
       {fixing ? "Letzten Dart ändern" : "Letzter Dart zurück"}
     </Button>
   );
 }
 
-function Result({ state, stats, game, name, next, onBack, fixing, onUndo }: { state: MatchState; stats: ReturnType<typeof matchStats>; game: Game; name: (i: number) => string; next?: Props["next"]; onBack: () => void; fixing: boolean; onUndo: (() => void) | null }) {
+function Result({ state, stats, game, name, next, onBack, fixing, ask, onUndo }: { state: MatchState; stats: ReturnType<typeof matchStats>; game: Game; name: (i: number) => string; next?: Props["next"]; onBack: () => void; fixing: boolean; ask: string | null; onUndo: (() => void) | null }) {
   const w = state.winner!;
   const score = game.settings.setsToWin > 0 ? state.sets : state.legsTotal;
   const report = game.players.length > 1 ? matchReport({ seed: game.id, names: game.players.map((_, i) => name(i)), winner: w, score, stats, start: game.settings.start }) : "";
@@ -549,7 +574,7 @@ function Result({ state, stats, game, name, next, onBack, fixing, onUndo }: { st
           </Button>
         )}
         <div className="grid grid-cols-2 gap-2">
-          <UndoResult fixing={fixing} onUndo={onUndo} />
+          <UndoResult fixing={fixing} ask={ask} onUndo={onUndo} />
           <Button kind="plain" onClick={onBack} className="!px-2 !text-[15px]">
             Zur Übersicht
           </Button>

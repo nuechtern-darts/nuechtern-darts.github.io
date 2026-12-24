@@ -159,8 +159,11 @@ export async function createTournament(store: Store, o: NewTournament): Promise<
   return t;
 }
 
-/** Put a match on a board (creates its game). Safe to call twice, also from two phones: the id is fixed. */
-export async function startMatch(store: Store, t: Tournament, m: ResolvedMatch, board: number): Promise<Game> {
+/**
+ * Put a match on a board (creates its game). Safe to call twice, also from two phones: the id is fixed.
+ * `scorer`: the phone that starts it counts it, so someone who opens the match only to look can't take it over by a stray tap.
+ */
+export async function startMatch(store: Store, t: Tournament, m: ResolvedMatch, board: number, scorer?: string): Promise<Game> {
   const id = gameId(t.id, m.id);
   const g: Game = {
     id,
@@ -170,6 +173,7 @@ export async function startMatch(store: Store, t: Tournament, m: ResolvedMatch, 
     players: [m.playerA!, m.playerB!],
     settings: settingsFor(t, m),
     ...(t.mode && t.mode !== "x01" ? { mode: t.mode, modeOpts: t.modeOpts ?? {} } : {}),
+    ...(scorer ? { scorer } : {}),
     starter: 0,
     turns: [],
     createdAt: Date.now(),
