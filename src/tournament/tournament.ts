@@ -192,7 +192,7 @@ export function buildStructure(o: BuildOptions): Structure {
   const advance = Math.max(1, o.advance ?? 2);
   const groups = dealGroups(players, g);
   const names = Object.keys(groups);
-  if (Object.values(groups).some((l) => l.length < advance)) throw new Error("Zu wenige Spieler für diese Gruppen");
+  if (Object.values(groups).some((l) => l.length < advance)) throw new Error(`Für diese Gruppen braucht es mindestens ${Object.keys(groups).length * advance} Spieler.`);
   const matches: MatchSlot[] = [];
   for (const n of names) {
     roundRobinRounds(groups[n]).forEach((round, r) =>

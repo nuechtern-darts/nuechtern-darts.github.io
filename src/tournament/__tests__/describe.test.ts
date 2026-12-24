@@ -44,6 +44,15 @@ describe("reading a tournament description", () => {
     ["Es gibt keine Gruppenphase, direkt K.O.", { groups: 0, games: "all", ko: 0, playIns: 0 }],
     ["Erst spielt jeder 3 mal, die zwei schlechtesten sind raus, die restlichen 6 spielen k.o.", { groups: 1, games: 3, ko: 6, playIns: 0 }],
     ["K.-o. mit kleinem Finale", { groups: 0, games: "all", ko: 0, playIns: 0, third: true }],
+    ["2 gruppen, je 1 weiter", { groups: 2, games: "all", ko: 2, playIns: 0 }],
+    ["2 Gruppen, nur der Erste kommt weiter", { groups: 2, games: "all", ko: 2, playIns: 0 }],
+    ["wir spielen 2 gruppen, 2 weiter", { groups: 2, games: "all", ko: 4, playIns: 0 }, 9],
+    ["wie bei der wm mit sätzen, finale best of 5 sets, 2 gruppen, 2 weiter", { groups: 2, games: "all", ko: 4, playIns: 0 }, 9],
+    ["2 Gruppen, 4 weiter", { groups: 2, games: "all", ko: 4, playIns: 0 }],
+    ["2 grupen, die ersten 2 kommen weiter", { groups: 2, games: "all", ko: 4, playIns: 0 }],
+    ["erstes match 1 leg halbfinale 3 legs finale 5 legs, 2 grupen, platz 3 wird ausgespielt", { groups: 2, games: "all", ko: 4, playIns: 0, third: true }, 9],
+    ["2 gruppen, die ersten 2 weiter, finale länger", { groups: 2, games: "all", ko: 4, playIns: 0 }],
+    ["ko, finale länger", { groups: 0, games: "all", ko: 0, playIns: 0 }],
     ["Gruppenfase mit einer gruppe, jeder 3 spiele, dann halbfinnale", { groups: 1, games: 3, ko: 4, playIns: 0 }],
   ];
   it.each(cases)("%s", (text, want, count = 8) => {
@@ -83,6 +92,34 @@ describe("game and match length in the text", () => {
     expect(read("2 Gruppen, best of 3 in der Gruppe, best of 5 in der K.O.-Runde, Finale first to 4").lengths).toEqual({ group: { legsToWin: 2 }, ko: { legsToWin: 3 }, ko1: { legsToWin: 4 } });
     expect(read("K.-o., best of 5, ab dem Halbfinale best of 7").lengths).toEqual({ all: { legsToWin: 3 }, ko2: { legsToWin: 4 }, ko1: { legsToWin: 4 } });
     expect(read("K.O. mit allen, Finale best of 5 Sets").lengths).toEqual({ ko1: { setsToWin: 3 } });
+  });
+
+  it("legs without \"best of\"", () => {
+    expect(read("301 mit einem Leg").lengths).toEqual({ all: { legsToWin: 1 } });
+    expect(read("ko, 501 1 leg").lengths).toEqual({ all: { legsToWin: 1 } });
+    expect(read("nur ein leg pro spiel, k.o.").lengths).toEqual({ all: { legsToWin: 1 } });
+    expect(read("halbfinale 3 legs, finale 5 legs").lengths).toEqual({ ko2: { legsToWin: 2 }, ko1: { legsToWin: 3 } });
+    expect(read("gruppenphase 1 leg, ab halbfinale best of 3, finale first to 4").lengths).toEqual({ group: { legsToWin: 1 }, ko2: { legsToWin: 2 }, ko1: { legsToWin: 4 } });
+    expect(read("jeder gegen jeden 2 mal, danach die besten zwei ins finale, 301 ein leg").lengths).toEqual({ all: { legsToWin: 1 } });
+    expect(read("jeder gegen jeden, bei Gleichstand zählt die Leg-Differenz").lengths).toEqual({});
+    expect(read("K.O., wer zuerst drei Legs hat, gewinnt").lengths).toEqual({ all: { legsToWin: 3 } });
+    expect(read("K.O., 3 Sets").lengths).toEqual({ all: { setsToWin: 2 } });
+  });
+
+  it("a stage that is just longer", () => {
+    const base = { legsToWin: 3, setsToWin: 0 };
+    const long = { legsToWin: 4, setsToWin: 0 };
+    expect(lengthsFor(read("ko, finale länger"), ["ko2", "ko1"], base)).toEqual({ ko2: base, ko1: long });
+    expect(lengthsFor(read("2 Gruppen, das Finale soll etwas länger sein"), ["group", "ko2", "ko1"], base)).toEqual({ group: base, ko2: base, ko1: long });
+    expect(lengthsFor(read("Gruppen, ab dem Halbfinale mehr Legs"), ["group", "ko2", "ko1"], base)).toEqual({ group: base, ko2: long, ko1: long });
+    expect(lengthsFor(read("K.O. mit einem längeren Finale, best of 3"), ["ko2", "ko1"], { ...base, legsToWin: 2 })).toEqual({ ko2: { ...base, legsToWin: 2 }, ko1: base });
+  });
+
+  it("names wishes it cannot keep and contradictions", () => {
+    expect(read("2 Gruppen, Max und Nico getrennt").cannot).toHaveLength(1);
+    expect(read("jeder gegen jeden, alle in einer gruppe, dann direkt ko mit 8 leuten und 3 gruppen", 9).cannot).toHaveLength(1);
+    expect(read("alle gegen alle, finale erster gegen zweiter und dritter gegen vierter").cannot).toHaveLength(1);
+    expect(read("2 Gruppen, die ersten 2 jeder Gruppe weiter").cannot).toHaveLength(0);
   });
 
   it("fills in every stage of the tournament", () => {

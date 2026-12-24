@@ -41,7 +41,7 @@ function PreviewSheet({ structure, boards, balanced, onClose }: { structure: Str
           <div className="mt-2 flex flex-wrap gap-1.5 text-[13px] font-bold">
             <Chip>{structure.players.length} Spieler</Chip>
             <Chip>{p.matches} Matches</Chip>
-            {p.rounds.length > 0 && <Chip>{p.rounds.length} K.-o.-Runden</Chip>}
+            {p.rounds.length > 0 && <Chip>{p.rounds.length} {p.rounds.length === 1 ? "K.-o.-Runde" : "K.-o.-Runden"}</Chip>}
             {p.byes > 0 && <Chip>{p.byes}× Freilos</Chip>}
             <Chip>
               {boards} {boards === 1 ? "Scheibe" : "Scheiben"} · {turns} {turns === 1 ? "Durchgang" : "Durchgänge"}
@@ -57,7 +57,7 @@ function PreviewSheet({ structure, boards, balanced, onClose }: { structure: Str
                   <div key={g.name} className="rounded-lg bg-card p-3">
                     <div className="text-[16px] font-extrabold">{one ? "Alle" : `Gruppe ${g.name}`}</div>
                     <div className="text-[13px] text-mut">
-                      {g.players} Spieler · {g.matches} Spiele · {partial ? `${(g.matches * 2) / g.players} für jeden` : `${g.rounds} Runden`}
+                      {g.players} Spieler · {g.matches} {g.matches === 1 ? "Spiel" : "Spiele"} · {partial ? `${(g.matches * 2) / g.players} für jeden` : g.rounds === 1 ? "1 Runde" : `${g.rounds} Runden`}
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1">
                       {Array.from({ length: g.players }, (_, i) => (

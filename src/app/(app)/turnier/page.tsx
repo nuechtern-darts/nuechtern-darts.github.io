@@ -6,7 +6,7 @@ import { Suspense, useMemo, useState } from "react";
 import { useApp } from "@/data/AppProvider";
 import { useDoc, useColl } from "@/data/hooks";
 import type { Game, Player, Tournament } from "@/data/types";
-import { describeGame, eveningView, stagesOf, type EveningView } from "@/logic/evening";
+import { describeGame, lengthText, eveningView, stagesOf, type EveningView } from "@/logic/evening";
 import { useEvening, usePlayers } from "@/logic/useEvening";
 import { seasonSettled } from "@/tournament/season";
 import { describePlan, placeLabel } from "@/tournament/plan";
@@ -125,7 +125,7 @@ function Detail({ id }: { id: string }) {
             ` · ${stagesOf(t.structure)
               .map((st) => {
                 const l = t.stageLength![st.key];
-                return l ? `${st.label} ${l.setsToWin > 0 ? `Bo${l.setsToWin * 2 - 1} Sets` : `Bo${l.legsToWin * 2 - 1}`}` : null;
+                return l ? `${st.label} ${lengthText(l)}` : null;
               })
               .filter(Boolean)
               .join(" · ")}`}
@@ -206,12 +206,12 @@ function Groups({ t, view, players }: { t: Tournament; view: EveningView; player
             <Card className="overflow-hidden">
               <table className="num w-full text-[15px]">
                 <thead>
-                  <tr className="text-[12px] text-mut">
+                  <tr className="text-[12px] text-mut [&>th+th]:pl-2">
                     <th className="py-2 pl-4 text-left font-semibold">#</th>
                     <th className="py-2 text-left font-semibold">Spieler</th>
-                    <th className="py-2 text-right font-semibold">Sp.</th>
+                    <th className="py-2 text-right font-semibold">Spiele</th>
                     <th className="py-2 text-right font-semibold">Legs</th>
-                    <th className="py-2 pr-4 text-right font-semibold">Pkt</th>
+                    <th className="py-2 pr-4 text-right font-semibold">Punkte</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -383,7 +383,7 @@ function Placements({ view, players, rule }: { view: EveningView; players: Map<s
               <span className="num w-6 font-bold text-mut">{place}.</span>
               <Badge player={players.get(pid)} />
               <span className="flex-1 font-semibold">{players.get(pid)?.name ?? "?"}</span>
-              {rule && <span className="num text-[14px] text-mut">+{seasonPoints(place, rule)} Pkt</span>}
+              {rule && <span className="num text-[14px] text-mut">+{seasonPoints(place, rule)} {seasonPoints(place, rule) === 1 ? "Punkt" : "Punkte"}</span>}
             </Row>
           </div>
         ))}
