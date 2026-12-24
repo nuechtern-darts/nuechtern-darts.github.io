@@ -31,7 +31,9 @@ export function useSaveGame() {
   const { store, sb, online } = useApp();
   return async (game: Game, before: Game | null, notify?: { title: string; body: string }) => {
     // Online, the first phone that enters something counts the game; the others watch.
-    const g = online && !game.scorer ? { ...game, scorer: deviceId() } : game;
+    // Who opens a finished match again goes on counting it.
+    const reopened = !!before?.result && !game.result;
+    const g = online && (!game.scorer || reopened) ? { ...game, scorer: deviceId() } : game;
     await store.put("games", g);
     // The last dart of the final was taken back: the evening goes on.
     if (g.tournamentId && before?.result && !g.result) {
@@ -52,4 +54,10 @@ export function useWatching(game: Game | null | undefined): (() => void) | null 
   const { store, online } = useApp();
   if (!online || !game || game.result || !game.scorer || game.scorer === deviceId()) return null;
   return () => void store.put("games", { ...game, scorer: deviceId(), updatedAt: Date.now() });
+}
+
+/** Online: was this finished game counted on another phone? Then it is only looked at here. */
+export function useCountedElsewhere(game: Game | null | undefined): boolean {
+  const { online } = useApp();
+  return online && !!game?.result && !!game.scorer && game.scorer !== deviceId();
 }

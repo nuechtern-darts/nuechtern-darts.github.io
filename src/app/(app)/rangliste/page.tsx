@@ -45,6 +45,9 @@ function Rangliste() {
 
   const data = useMemo(() => (season && tournaments && games ? seasonData(season, tournaments, games) : null), [season, tournaments, games]);
 
+  /** Without play-offs nothing else ends a season. */
+  const endSeason = async (s: Season) => store.put("seasons", { ...s, closed: true });
+
   const startSeason = async () => {
     const n = (seasons?.length ?? 0) + 1;
     for (const s of seasons ?? []) if (!s.closed) await store.put("seasons", { ...s, closed: true });
@@ -93,7 +96,7 @@ function Rangliste() {
                 ))}
               </select>
             )}
-            {data && tab === "table" && <Table season={season} data={data} players={players} onNewSeason={startSeason} manage={manage} />}
+            {data && tab === "table" && <Table season={season} data={data} players={players} onNewSeason={(seasons ?? []).some((s) => !s.closed && s.id !== season.id) ? null : startSeason} onEnd={() => void endSeason(season).catch(() => {})} manage={manage} />}
             {data && tab === "stats" && <Stats data={data} players={players} />}
           </>
         )}
@@ -105,6 +108,8 @@ function Rangliste() {
 type SeasonData = {
   evenings: Tournament[];
   playoff: Tournament | null;
+  /** An evening with matches left to play. */
+  open: Tournament | null;
   played: number;
   table: ReturnType<typeof seasonTable>;
   stats: Map<string, PlayerStats>;
@@ -123,6 +128,7 @@ function seasonData(season: Season, tournaments: Tournament[], games: Game[]): S
   const playoff = mine.find((t) => t.playoff) ?? null;
   const evResults: EveningResult[] = evenings.map((t) => ({ structure: t.structure, results: resultsOf(t, games) }));
   const played = evResults.filter((e) => placements(e.structure, e.results) !== null).length;
+  const open = evenings.find((t, i) => t.status === "running" && placements(evResults[i].structure, evResults[i].results) === null) ?? null;
   const table = seasonTable(evResults, [], season.points);
   const stats = new Map<string, PlayerStats>();
   const ids = new Set(mine.map((t) => t.id));
@@ -135,21 +141,26 @@ function seasonData(season: Season, tournaments: Tournament[], games: Game[]): S
   if (playoff) {
     const pl = placements(playoff.structure, resultsOf(playoff, games));
     champion = pl ? ([...pl].find(([, p]) => p === 1)?.[0] ?? null) : null;
+  } else if (season.closed && played > 0) {
+    // Ended without play-offs: whoever leads the table wins the season.
+    champion = table[0]?.player ?? null;
   }
-  return { evenings, playoff, played, table, stats, champion };
+  return { evenings, playoff, open, played, table, stats, champion };
 }
 
-function Table({ season, data, players, onNewSeason, manage }: { season: Season; data: SeasonData; players: ReturnType<typeof usePlayers>; onNewSeason: () => void; manage: boolean }) {
+function Table({ season, data, players, onNewSeason, onEnd, manage }: { season: Season; data: SeasonData; players: ReturnType<typeof usePlayers>; /** null: another season is running already. */ onNewSeason: (() => Promise<void>) | null; onEnd: () => void; manage: boolean }) {
   const { store, meId } = useApp();
   const router = useRouter();
   const name = (id: string) => players.get(id)?.name ?? "?";
   const size = season.playoffs ?? 4;
   const canPlayoff = size >= 2 && !data.playoff && data.table.length >= size && data.played > 0;
+  /** No play-offs wanted, or too few players for them. */
+  const canEnd = !data.playoff && !canPlayoff && data.played > 0 && !season.closed;
   const regularDone = data.played >= season.evenings;
   const pts = season.points ?? DEFAULT_POINTS;
   const [editing, setEditing] = useState(false);
   /** An evening of this season is still being played: its points would come too late for the play-offs. */
-  const open = data.evenings.find((t) => t.status === "running");
+  const open = data.open;
   const [setup, setSetup] = useState<GameSetup | null>(null);
   const [boards, setBoards] = useState(2);
 
@@ -190,7 +201,7 @@ function Table({ season, data, players, onNewSeason, manage }: { season: Season;
         <Card className="overflow-hidden">
           <table className="num w-full text-[15px]">
             <thead>
-              <tr className="text-[12px] text-mut">
+              <tr className="whitespace-nowrap text-[12px] text-mut [&>th+th]:pl-2">
                 <th className="py-2 pl-4 text-left font-semibold">#</th>
                 <th className="py-2 text-left font-semibold">Spieler</th>
                 <th className="py-2 text-right font-semibold">Abende</th>
@@ -203,12 +214,12 @@ function Table({ season, data, players, onNewSeason, manage }: { season: Season;
               {data.table.map((r, i) => {
                 const diff = r.legsFor - r.legsAgainst;
                 return (
-                  <tr key={r.player} className={`border-t border-line ${size >= 2 && i === size - 1 ? "border-b-2 border-dashed border-b-link" : ""}`}>
+                  <tr key={r.player} className={`border-t border-line [&>td+td]:pl-2 ${size >= 2 && i === size - 1 ? "border-b-2 border-dashed border-b-link" : ""}`}>
                     <td className={`py-2.5 pl-4 font-bold ${i < size ? "text-link" : "text-mut"}`}>{i + 1}</td>
-                    <td className="py-2.5">
+                    <td className="w-full max-w-0 py-2.5">
                       <span className="flex items-center gap-2 font-semibold">
                         <Badge player={players.get(r.player)} size={24} />
-                        {name(r.player)}
+                        <span className="truncate">{name(r.player)}</span>
                       </span>
                     </td>
                     <td className="py-2.5 text-right text-mut">{r.evenings}</td>
@@ -226,7 +237,7 @@ function Table({ season, data, players, onNewSeason, manage }: { season: Season;
       <div className="contents wide:flex wide:flex-col wide:gap-3">
       <p className="px-1 text-[13px] text-mut wide:order-1">
         {size >= 2 ? `Über der Linie: Play-offs der besten ${size}. ` : "Keine Play-offs: Wer am Ende vorne liegt, gewinnt die Saison. "}
-        Pro Abend: Sieg {pts.win}, Finale {pts.final}, Halbfinale {pts.semi} Punkte. Bei Gleichstand zählt die Leg-Differenz.
+        Pro Abend: Sieg {pts.win}, Finale {pts.final}, Halbfinale {pts.semi} Punkte. Bei gleichen Punkten zählt die Leg-Differenz (Legs ±), dann die Zahl der gewonnenen Legs. Ist auch das gleich, entscheidet das Los.
       </p>
       {manage && !season.closed && (editing ? <SeasonSettings season={season} onDone={() => setEditing(false)} /> : (
         <Button kind="plain" onClick={() => setEditing(true)}>
@@ -271,10 +282,22 @@ function Table({ season, data, players, onNewSeason, manage }: { season: Season;
           </Row>
         </Card>
       )}
-      {manage && data.champion && !season.closed && (
-        <Button kind="plain" onClick={onNewSeason}>
-          Neue Saison starten
-        </Button>
+      {manage && canEnd && (
+        <Card className="flex flex-col gap-2 p-4">
+          <div className="font-semibold">Saison beenden</div>
+          <p className="text-[14px] text-mut">
+            {size >= 2 ? `Für die Play-offs braucht es ${size} Spieler in der Tabelle. Ihr könnt die Zahl in den Saison-Einstellungen ändern oder ohne Play-offs aufhören. ` : ""}
+            {regularDone ? "Alle Abende sind gespielt." : `Erst ${data.played} von ${season.evenings} Abenden gespielt. Ihr könnt trotzdem schon aufhören.`}
+          </p>
+          {open ? (
+            <p className="text-[14px] font-semibold">„{open.name}“ läuft noch. Spielt den Abend erst zu Ende oder brecht ihn ab.</p>
+          ) : (
+            <AskFirst label="Saison beenden" question={`${name(data.table[0].player)} gewinnt dann ${season.name}. Das lässt sich nicht zurücknehmen.`} yes="Ja, beenden" onYes={onEnd} primary={regularDone} />
+          )}
+        </Card>
+      )}
+      {manage && data.champion && onNewSeason && (
+        <AskFirst label="Neue Saison starten" question={season.closed ? "Die Tabelle fängt dann bei null an. Diese Saison könnt ihr weiter ansehen." : `${season.name} ist dann beendet und die Tabelle fängt bei null an. Die alte Saison könnt ihr weiter ansehen.`} yes="Ja, neu starten" onYes={() => void onNewSeason()} />
       )}
 
       {data.evenings.length > 0 && (
@@ -296,6 +319,35 @@ function Table({ season, data, players, onNewSeason, manage }: { season: Season;
           </Card>
         </>
       )}
+      </div>
+    </div>
+  );
+}
+
+/** A button that asks once before it does something for everybody. */
+function AskFirst({ label, question, yes, onYes, primary = false }: { label: string; question: string; yes: string; onYes: () => void; primary?: boolean }) {
+  const [ask, setAsk] = useState(false);
+  if (!ask)
+    return (
+      <Button kind={primary ? "primary" : "plain"} onClick={() => setAsk(true)}>
+        {label}
+      </Button>
+    );
+  return (
+    <div className="flex flex-col gap-2 rounded-[10px] bg-fill p-3">
+      <p className="text-[14px] leading-snug">{question}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button kind="plain" onClick={() => setAsk(false)}>
+          Abbrechen
+        </Button>
+        <Button
+          onClick={() => {
+            setAsk(false);
+            onYes();
+          }}
+        >
+          {yes}
+        </Button>
       </div>
     </div>
   );
