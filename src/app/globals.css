@@ -1,0 +1,546 @@
+@import "tailwindcss";
+
+/* Landscape layouts. `side`: phone on its side, tablet, PC (menu on the left, scoring in two columns).
+   `wide`: the same, but only with enough room for two-column pages. The media queries below must match. */
+@custom-variant side {
+  @media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) {
+    @slot;
+  }
+}
+@custom-variant wide {
+  @media (orientation: landscape) and (max-height: 560px) and (min-width: 740px), (orientation: landscape) and (min-width: 900px) {
+    @slot;
+  }
+}
+
+:root {
+  --background: #0b0f14;
+  --foreground: #e8edf2;
+  --panel: #141b23;
+  --accent: #22c55e;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-panel: var(--panel);
+  --color-accent: var(--accent);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+/* ---------- App (everything except the camera station) ----------
+   Look: TV darts broadcast. Graphite plates with a cyan edge and paint streaks,
+   yellow result boards, chalky headline lettering (Red Hat Display). */
+.app {
+  --a-bg: #e9ebef;
+  --a-card: #ffffff;
+  --a-ink: #12151b;
+  --a-mut: #565b68;
+  --a-line: #e1e4ea;
+  --a-fill: #dde0e6;
+  --a-acc: #ffe100;
+  --a-acc-ink: #111111;
+  --a-link: #0b7285;
+  --a-live: #d62828;
+  --a-hi: #d63cf0;
+  --a-cy: #62d8e8;
+  --a-plate: #1c1f26;
+  --a-plate-line: #2c3039;
+  --a-plate-mut: #c9ced8;
+  --a-key: #ffffff;
+  --a-bar: #ffffff;
+  --a-tree: #b4bac6;
+  --a-radius: 10px;
+  background: var(--a-bg);
+  color: var(--a-ink);
+  font-family: var(--font-rhd), "Red Hat Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+.app[data-theme="dark"] {
+  --a-bg: #0c0e12;
+  --a-card: #1a1d23;
+  --a-ink: #ffffff;
+  --a-mut: #9aa0ad;
+  --a-line: #262a31;
+  --a-fill: #262a32;
+  --a-link: #62d8e8;
+  --a-live: #ff4d4d;
+  --a-key: #22262e;
+  --a-bar: #050607;
+  --a-tree: #474d59;
+  color-scheme: dark;
+}
+body:has(.app) {
+  background: var(--a-bg);
+}
+body:has(.app[data-theme="dark"]) {
+  background: #0c0e12;
+}
+
+@theme inline {
+  --color-app: var(--a-bg);
+  --color-card: var(--a-card);
+  --color-ink: var(--a-ink);
+  --color-mut: var(--a-mut);
+  --color-line: var(--a-line);
+  --color-fill: var(--a-fill);
+  --color-acc: var(--a-acc);
+  --color-acc-ink: var(--a-acc-ink);
+  --color-link: var(--a-link);
+  --color-live: var(--a-live);
+  --color-hi: var(--a-hi);
+  --color-cy: var(--a-cy);
+  --color-plate: var(--a-plate);
+  --color-plate-line: var(--a-plate-line);
+  --color-plate-mut: var(--a-plate-mut);
+  --color-key: var(--a-key);
+}
+
+/* Chalky lettering (like the WINNER / SET WIN plates) and scratched plate texture. */
+.app .chalk{-webkit-mask-image:var(--tex-chalk);mask-image:var(--tex-chalk);-webkit-mask-size:600px;mask-size:600px}
+.app .chalkw{background:linear-gradient(#fff 45%,#c3c7ce);-webkit-background-clip:text;background-clip:text;color:transparent}
+.app .grit{background-image:var(--tex-grit);background-size:600px}
+.app .plate{position:relative;overflow:hidden;background-color:var(--a-plate);color:#fff;border-radius:var(--a-radius)}
+.app .streak{position:absolute;height:14px;border-radius:7px;opacity:.9;transform:rotate(-14deg);pointer-events:none}
+@keyframes a-streak{from{transform:translateX(-60px) rotate(-14deg);opacity:0}}
+.app .streak{animation:a-streak .7s cubic-bezier(.2,.8,.2,1) both}
+/* Loading text only after a moment: most of the time everything is there at once. */
+@keyframes a-late{from{opacity:0}}
+.late{animation:a-late .2s .6s both}
+@keyframes a-blink{50%{opacity:.2}}
+.app .blink{animation:a-blink 1s steps(2) infinite}
+@keyframes a-zoom{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.app .zoom{animation:a-zoom .7s .1s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion: reduce){.app .streak,.app .blink,.app .zoom{animation:none}}
+
+.app .num {
+  font-variant-numeric: tabular-nums;
+}
+.app .safe-top {
+  padding-top: max(env(safe-area-inset-top), 12px);
+}
+.app .safe-x {
+  padding-left: max(env(safe-area-inset-left), 16px);
+  padding-right: max(env(safe-area-inset-right), 16px);
+}
+.app .safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 10px);
+}
+
+@keyframes a-pulse { 50% { opacity: 0.3; } }
+@keyframes a-up { from { transform: translateY(10px); opacity: 0; } }
+@keyframes a-pop { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes a-slide { from { transform: translateX(-30px); opacity: 0; } }
+@keyframes a-burst { 0% { transform: scale(0.4); opacity: 0; } 25% { transform: scale(1.1); opacity: 1; } 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.05); opacity: 0; } }
+.app .pulse { animation: a-pulse 1.4s ease-in-out infinite; }
+.app .up { animation: a-up 0.2s ease-out both; }
+.app .pop { animation: a-pop 0.4s ease-out; }
+.app .slide { animation: a-slide 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.app .burst { animation: a-burst 1.6s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .app .pulse, .app .up, .app .pop, .app .slide, .app .burst { animation: none; }
+}
+
+/* The entrance (sign in, sign up): portrait has the stage on top and the form below,
+   landscape has them side by side. The yellow bar starts where the stage ends. */
+.app .login { display: flex; flex-direction: column; min-height: 100dvh; --form: 440px; --in: max(16px, env(safe-area-inset-left), calc((100% - var(--form)) / 2)); }
+.app .login-stage {
+  flex: 1 0 clamp(150px, 26dvh, 240px); container-type: size;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: max(env(safe-area-inset-top), 14px) 16px 14px; border-radius: 0; background-size: cover;
+}
+.app .login-badge { position: relative; width: auto; height: min(78cqh, 330px); }
+.app .login-board { width: 100%; max-width: 440px; flex-shrink: 0; box-shadow: 0 0 0 1px var(--a-plate-line); }
+.app .has-board .login-badge { height: min(calc(100cqh - 150px), 250px); }
+@container (max-height: 270px) { .app .has-board .login-badge { display: none; } }
+.app .login-side { display: flex; flex-direction: column; }
+.app .login-board .tv-row { height: 54px; flex: none; }
+.app .login-edge { position: relative; width: max(16px, calc(var(--in) - 12px)); background: linear-gradient(90deg, var(--edge) calc(100% - 8px), var(--a-acc) 0); --edge: #111; }
+.app .login-edge::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 10px; background: var(--edge); clip-path: polygon(0 0, 100% 0, 3px 100%, 0 100%); }
+.app .login-form { padding: 16px var(--in) max(env(safe-area-inset-bottom), 16px); }
+.app .login-fields { display: grid; gap: 12px; }
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) {
+  .app .login { flex-direction: row; }
+  .app .login-stage { flex: 0 0 46%; position: sticky; top: 0; height: 100dvh; padding-left: max(env(safe-area-inset-left), 28px); padding-right: 28px; }
+  .app .login-badge { height: min(70cqh, 116cqw, 560px); }
+  .app .has-board .login-badge { height: min(calc(100cqh - 190px), 90cqw, 420px); }
+  .app .login-board { max-width: 480px; }
+  .app .login-board .tv-name { font-size: 26px; }
+  .app .login-edge { --edge: var(--a-plate); }
+  .app .login-side { flex: 1; min-width: 0; justify-content: center; }
+  .app .login { --in: max(24px, env(safe-area-inset-right), calc((100% - var(--form)) / 2)); }
+  .app .login-form { padding-top: 24px; }
+}
+/* Phone on its side: little height, so the fields go two by two. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .app .login { --form: 560px; }
+  .app .login-stage { flex-basis: 38%; }
+  .app .login-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  /* In a narrow column the ticket is as wide as its code; it lines up with the box next to it. */
+  .app .login-fields > .login-ticket { margin-top: 25px; }
+  .app .login-fields .login-ticket-label { display: none; }
+  .app .login-board .tv-name { font-size: 20px; }
+  .app .login-fields > button { padding-inline: 8px; font-size: 15px; white-space: nowrap; }
+  .app .login-form { padding-top: 12px; }
+}
+@media (orientation: landscape) and (min-width: 1600px) and (min-height: 850px) {
+  .app .login-form, .app .login-bar { zoom: 1.25; }
+}
+
+/* The introduction: a card at the bottom of the phone, in the middle of larger screens.
+   On its side the phone has little height: heading on the left, explanation and buttons on the right.
+   Should a very small screen still be too low, only the middle part scrolls. */
+.app .tour {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / 0.6);
+  padding: max(env(safe-area-inset-top), 12px) max(env(safe-area-inset-right), 16px) max(env(safe-area-inset-bottom), 16px) max(env(safe-area-inset-left), 16px);
+}
+.app .tour-card { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 460px; max-height: 100%; padding: 24px 20px 20px; overflow: hidden; }
+.app .tour-head, .app .tour-foot { position: relative; flex: none; }
+.app .tour-title { font-size: 34px; font-weight: 800; line-height: 1.05; text-transform: uppercase; }
+.app .tour-body { position: relative; flex: 0 1 auto; min-height: 0; margin-top: 12px; overflow-y: auto; }
+.app .tour-foot { margin-top: 20px; }
+.app .tour-dots { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 16px; }
+@media (min-width: 640px) { .app .tour { align-items: center; } }
+@media (orientation: portrait) and (max-height: 600px) {
+  .app .tour-icon { display: none; }
+  .app .tour-foot { margin-top: 14px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .app .tour-card { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 0.85fr) minmax(0, 1fr); column-gap: 28px; max-width: 780px; padding: 20px; }
+  .app .tour-head { grid-row: 1 / 3; }
+  .app .tour-title { font-size: 30px; }
+  .app .tour-body { margin-top: 20px; }
+  .app .tour-foot { position: static; margin-top: 14px; }
+  /* Beside the icon: below, long texts on small phones would reach them. */
+  .app .tour-dots { position: absolute; left: 92px; top: 45px; margin: 0; }
+  .app .tour-card > .streak { width: 110px; margin-top: -8px; }
+  .app .tour-card > .streak + .streak { display: none; }
+  .app .tour .home-steps { gap: 8px; font-size: 15px; }
+}
+
+/* Putting the app on the home screen: numbered steps with the keys as they look on the phone.
+   Stands on the graphite plate (tour) and on a light card (settings), so everything follows the text colour. */
+.app .home-steps { display: flex; flex-direction: column; gap: 10px; font-size: 15.5px; font-weight: 500; line-height: 1.45; }
+.app .home-steps li { display: flex; gap: 10px; }
+.app .home-no { flex: none; width: 24px; height: 24px; margin-top: 1px; display: grid; place-items: center; background: var(--a-acc); color: var(--a-acc-ink); font-size: 14px; font-weight: 900; line-height: 1; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); padding-right: 3px; }
+.app .home-key { display: inline-grid; place-items: center; width: 26px; height: 26px; margin: -3px 1px; border-radius: 7px; vertical-align: middle; background: color-mix(in srgb, currentColor 16%, transparent); }
+.app .home-key svg { width: 17px; height: 17px; }
+.app .home-icon { display: inline-block; width: 26px; height: 26px; margin: -3px 1px; border-radius: 6px; vertical-align: middle; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); }
+.app .home-note { display: block; font-size: 13.5px; line-height: 1.35; opacity: 0.78; }
+.app .home-done { font-size: 15.5px; font-weight: 600; line-height: 1.45; }
+
+/* Shell: tab bar at the bottom in portrait; graphite menu on the left in landscape.
+   In landscape every page shares one grid: --page-x is the distance from the menu to the content,
+   and the page header starts its text at exactly the same line. */
+.app .shell { display: flex; flex-direction: column; min-height: 100dvh; }
+.app .shell-main { flex: 1; min-width: 0; }
+.app .shell-brand, .app .with-brand { display: none; }
+.app .shell-nav {
+  position: sticky; bottom: 0; z-index: 20;
+  background: var(--a-bar);
+  border-top: 0.5px solid var(--a-line);
+  padding: 6px max(env(safe-area-inset-right), 8px) max(env(safe-area-inset-bottom), 8px) max(env(safe-area-inset-left), 8px);
+}
+.app .shell-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.app .shell-nav a { position: relative; color: var(--a-mut); }
+.app .shell-nav a.on { color: var(--a-ink); }
+.app[data-theme="dark"] .shell-nav a.on { color: var(--a-acc); }
+.app .shell-nav a.on::before { content: ""; position: absolute; top: -6px; left: 50%; width: 30px; height: 4px; margin-left: -15px; border-radius: 0 0 3px 3px; background: var(--a-acc); }
+
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) {
+  .app .shell {
+    --side: calc(76px + env(safe-area-inset-left));
+    --page-x: max(20px, env(safe-area-inset-right), calc((100vw - var(--side) - 1320px) / 2));
+    flex-direction: row-reverse;
+  }
+  .app .shell-nav {
+    position: sticky; top: 0; height: 100dvh; width: var(--side); flex-shrink: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    background: var(--a-plate);
+    border-top: 0; padding: 0 0 0 env(safe-area-inset-left);
+  }
+  .app .shell-tabs { grid-template-columns: 1fr; gap: 4px; padding: 0 6px; }
+  .app .shell-nav a, .app[data-theme="dark"] .shell-nav a { min-height: 60px; border-radius: 8px; color: var(--a-plate-mut); }
+  .app .shell-nav a.on, .app[data-theme="dark"] .shell-nav a.on { background: var(--a-acc); color: var(--a-acc-ink); }
+  .app .shell-nav a.on::before { content: none; }
+  .app .page { max-width: none; margin-inline: 0; padding-inline: var(--page-x); }
+  .app .page-head-edge { width: calc(var(--page-x) - 10px); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+  .app .page-head-text { padding-left: 10px; padding-right: var(--page-x); }
+}
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 561px) {
+  .app .shell { --side: calc(204px + env(safe-area-inset-left)); --page-x: max(32px, env(safe-area-inset-right), calc((100vw - var(--side) - 1320px) / 2)); }
+  .app .shell-nav { justify-content: flex-start; padding-top: max(env(safe-area-inset-top), 18px); }
+  .app .with-brand { display: inline; }
+  .app .without-brand { display: none; }
+  .app .page-head-text h1 { font-size: 30px; }
+  .app .shell-brand { display: block; padding: 0 20px 18px; }
+  .app .shell-tabs { padding: 0 12px; }
+  .app .shell-nav a { min-height: 52px !important; flex-direction: row; justify-content: flex-start; gap: 14px; padding: 0 14px; font-size: 16px; font-weight: 700; }
+}
+
+/* Big monitors: everything a size larger instead of a small page with empty edges. */
+@media (orientation: landscape) and (min-width: 1600px) and (min-height: 850px) {
+  .app .shell { --page-x: max(32px, calc(((100vw - var(--side)) / 1.25 - 1320px) / 2)); }
+  .app .shell-main { zoom: 1.25; }
+}
+
+/* Scoring: always exactly one screen high, the page itself never scrolls or bounces.
+   Portrait: board on top, keypad below, sized by the height of the screen so everything fits;
+   what is left over makes the keys bigger.
+   Landscape: board left, keypad right, both stretched to the same top and bottom edge. */
+html:has(.app .scoring), html:has(.app .scoring) body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.app .tv-sub { display: none; }
+.app { --tv-sets: 30px; --tv-legs: 38px; --tv-rest: 80px; --tv-field: 52px; }
+.app .result-col { display: contents; }
+.app .result-actions { position: sticky; bottom: 0; z-index: 1; padding-top: 8px; background: var(--a-bg); }
+@media (orientation: portrait) { .app .tv-target { --tv-legs: 44px; --tv-rest: 84px; } }
+/* "180", "BUST", "LEG WIN": with the keypad it appears over the keys, so the darts of the turn stay in sight. */
+.app .flash { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding-inline: 24px; pointer-events: none; }
+.app .flash.on-keys { align-items: flex-end; padding-bottom: 12dvh; }
+.app .scoring-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* No finger can move the scoring screen (only the result and the history may scroll, if they are long). */
+.app .scoring-grid:not(.is-done), .app .sc-top { touch-action: none; }
+.app .scoring-grid:not(.is-done) > * { min-height: 0; }
+.app .scoring-grid.is-done > * { flex-shrink: 0; }
+.app .scoring-grid > :first-child, .app .scoring-grid > :first-child > * { flex-shrink: 0; }
+.app .scoring-grid.is-done { overflow-y: auto; overscroll-behavior: contain; }
+.app .kp { min-height: clamp(31px, 5.5dvh, 46px); }
+.app .pad { flex: 1 0 auto; max-height: max(440px, 46dvh); }
+.app .pad-keys { flex: 1; }
+.app .pad-keys > .grid { flex: 1 1 auto; grid-auto-rows: minmax(0, 1fr); }
+.app .pad-keys > .pad-numbers { flex-grow: 4; }
+@media (orientation: portrait) {
+  .app .tv-row { height: clamp(36px, 6.6dvh, 54px); }
+  .app .tv-line.grid { height: clamp(16px, 4.1dvh, 36px); }
+  .app .tv-mark { width: clamp(13px, 2.9dvh, 24px); height: clamp(13px, 2.9dvh, 24px); }
+  .app .tv-field { font-size: clamp(12px, 2.2dvh, 18px); line-height: 1; }
+  .app .tv-points { font-size: clamp(20px, 3.7dvh, 30px); line-height: 1.1; }
+  .app .sc-darts > * { min-height: clamp(38px, 6.2dvh, 52px); }
+  .app .sc-darts > .sc-sum { display: flex; align-items: center; justify-content: center; }
+  .app .sc-note { display: flex; flex: 1; align-items: center; justify-content: space-between; border-radius: var(--a-radius); background: var(--a-card); padding: 0 14px; font-size: 15px; }
+  .app .sc-value { font-weight: 800; font-size: 24px; color: var(--a-ink); }
+  /* One box of fixed height for the hint or the question who starts: the keys never move. */
+  .app .sc-slot { display: flex; flex-direction: column; justify-content: center; height: clamp(40px, 8.4dvh, 74px); }
+  .app .sc-slot > .sc-off, .app .sc-slot.no-hint { display: none; }
+  .app .sc-starter { flex: 1; min-height: 0; flex-wrap: nowrap; padding-block: 4px; }
+  /* The final board and the title would only repeat the result below. */
+  .app .scoring-grid.is-done > :first-child { display: none; }
+  .app .is-cricket .tv-board { padding-bottom: 4px; }
+  .app .result > *, .app .result-col > * { flex-shrink: 0; }
+  .app .result { padding-bottom: 4px; gap: 8px; }
+  .app .result td, .app .result th { padding-block: 6px; }
+  .app .result-plate { padding-block: 14px; }
+}
+/* Smaller phones and Safari with its bars: no title plate, everything a little closer. */
+@media (orientation: portrait) and (max-height: 760px) {
+  .app .title-plate, .app .tv-foot { display: none; }
+  .app .scoring, .app .scoring-grid, .app .scoring-grid > :first-child { gap: 6px; }
+  .app .tv-line.grid { height: clamp(16px, 3.4dvh, 36px); }
+  .app .tv-chead { flex-flow: row wrap; justify-content: center; align-items: baseline; column-gap: 8px; }
+  /* The result fits on small phones too. */
+  .app .result { gap: 6px; }
+  .app .result td, .app .result th { padding-block: 3px; }
+  .app .result-plate { padding-block: 8px; }
+  .app .result-plate .num { margin-top: 0; }
+  .app .result-word { font-size: 50px; }
+}
+/* Cricket has the tallest board: the names are on it already. */
+@media (orientation: portrait) and (max-height: 920px) {
+  .app .is-cricket .title-plate { display: none; }
+}
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) {
+  .app .scoring {
+    --gap: clamp(6px, 1.4dvh, 14px);
+    --tv-sets: clamp(34px, 4vw, 72px);
+    --tv-legs: clamp(36px, 4.6vw, 80px);
+    --tv-rest: clamp(104px, 16.4vw, 290px);
+    max-width: 1720px; gap: var(--gap);
+    padding-top: max(env(safe-area-inset-top), var(--gap)); padding-bottom: max(env(safe-area-inset-bottom), var(--gap));
+    padding-left: max(env(safe-area-inset-left), clamp(12px, 2vw, 28px)); padding-right: max(env(safe-area-inset-right), clamp(12px, 2vw, 28px));
+  }
+  /* Large plates: one stretched texture, the repeated tile would show a seam. */
+  .app .tv-board.grit, .app .result-plate.grit { background-size: cover; }
+  .app .title-plate, .app .tv-foot { display: none; }
+  .app .sc-top { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .app .sc-top > :first-child { justify-self: start; }
+  .app .sc-top > :last-child { justify-self: end; }
+  .app .scoring-grid { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: clamp(10px, 1.5vw, 22px); }
+  .app .scoring-grid > :first-child { gap: var(--gap); }
+
+  .app .scoring-grid .tv-board { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .app .tv-head { font-size: clamp(14px, 2.4dvh, 21px); padding-block: clamp(3px, 1dvh, 9px); }
+  .app .tv-cols { font-size: clamp(12px, 1.9dvh, 17px); padding-bottom: clamp(3px, 1dvh, 9px); }
+  .app .tv-line { flex: 1 1 0; min-height: 0; }
+  .app .tv-row { height: auto; flex: 1 1 0; min-height: 0; padding-left: clamp(18px, 2.4vw, 40px); padding-right: clamp(10px, 1.6vw, 28px); }
+  .app .tv-marker { top: 50%; border-block-width: clamp(8px, 1.8dvh, 16px); border-left-width: clamp(10px, 2.2dvh, 20px); }
+  .app .tv-name { font-size: clamp(20px, min(6dvh, 3.2vw), 56px); line-height: 1.1; }
+  .app .tv-rank { font-size: .6em; }
+  .app .tv-sub { display: block; }
+  .app .tv-small { font-size: clamp(22px, min(6dvh, 3.4vw), 58px); }
+  .app .tv-big { font-size: clamp(46px, min(17dvh, 8.2vw), 150px); line-height: 1; padding-right: clamp(10px, 1.4vw, 24px); }
+  .app .tv-flag { font-size: clamp(14px, 2.6dvh, 24px); }
+
+  .app .sc-slot { display: flex; flex-direction: column; flex-shrink: 0; height: clamp(44px, 11.5dvh, 108px); }
+  .app .sc-slot > * { flex: 1; min-height: 0; }
+  .app .sc-note { display: flex; align-items: center; justify-content: space-between; border-radius: var(--a-radius); background: var(--a-card); padding: 0 clamp(14px, 1.6vw, 26px); font-size: clamp(14px, 2.4dvh, 21px); }
+  .app .sc-slot > .sc-off { display: none; }
+  .app .sc-value { font-weight: 800; font-size: 1.7em; color: var(--a-ink); }
+  .app .sc-darts { flex-shrink: 0; height: clamp(44px, 11dvh, 104px); align-items: stretch; gap: 8px; }
+  .app .sc-darts > * { min-height: 0; font-size: clamp(14px, 2.2dvh, 18px); }
+  .app .sc-darts > button, .app .sc-darts > .is-plan { font-size: clamp(22px, 4.4dvh, 42px); }
+  .app .sc-darts.has-sum { grid-template-columns: repeat(3, minmax(0, 1fr)) calc(var(--tv-rest) - 8px); }
+  .app .sc-darts > .sc-sum { display: flex; align-items: center; justify-content: flex-end; padding-right: clamp(10px, 1.4vw, 24px); font-size: clamp(26px, 5.6dvh, 54px); }
+
+  /* Keypad: six equal rows from the top edge of the board to its bottom edge. */
+  .app .pad { margin-top: 0; max-height: none; gap: 8px; }
+  .app .pad-keys { flex: 1; min-height: 0; gap: 8px; }
+  .app .pad-keys > .grid { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+  .app .pad-keys > .pad-numbers { flex: 4 1 24px; }
+  .app .flash.on-keys { align-items: center; padding: 0 max(env(safe-area-inset-right), 2vw) 0 57vw; }
+  .app .pad-keys .kp { min-height: 0; font-size: clamp(19px, 3.6dvh, 36px); }
+  .app .pad-keys .kp-word { font-size: clamp(14px, 2.6dvh, 24px) !important; }
+
+  /* While the bot throws, the note lies over the dimmed keys, so nothing moves. */
+  .app .pad { position: relative; }
+  .app .pad-bot { position: absolute; inset: 0; flex-direction: column; justify-content: center; font-size: 22px; }
+  .app .pad-bot > * { border-radius: 8px; background: var(--a-card); padding: 10px 20px; }
+
+  /* Cricket and target boards stretch the same way. */
+  .app .scoring { --tv-field: clamp(56px, 7vw, 110px); }
+  .app .tv-line.grid { height: auto; }
+  .app .tv-field { font-size: clamp(16px, 3.6dvh, 34px); padding-left: 8px; }
+  .app .tv-mark { width: clamp(18px, 4.6dvh, 44px); height: clamp(18px, 4.6dvh, 44px); }
+  .app .tv-cname { font-size: clamp(16px, 3.2dvh, 30px); }
+  .app .tv-points { font-size: clamp(24px, 6.4dvh, 62px); line-height: 1; }
+  .app .tv-steps { padding-inline: clamp(18px, 2.4vw, 40px); padding-bottom: clamp(6px, 2.4dvh, 24px); gap: 3px; }
+  .app .tv-steps > * { height: clamp(5px, 1.3dvh, 12px); }
+
+  /* Result: winner left, numbers right. The final board would only repeat the score. */
+  .app .scoring-grid.is-done { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; align-content: safe center; overflow-y: auto; }
+  .app .scoring-grid.is-done > :first-child { display: none; }
+  .app .result { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(10px, 1.5vw, 22px); width: 100%; max-width: 1240px; margin: 0 auto; }
+  .app .result-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .app .result-plate { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: clamp(150px, 42dvh, 420px); }
+  .app .result-word { font-size: clamp(48px, min(17dvh, 8vw), 116px); }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .app .result-col:first-child { align-self: start; }
+  .app .tv-field { line-height: 1; }
+}
+
+/* The way out stands in the free dart boxes: the next one filled, the others in outline. */
+.app .sc-darts > .is-plan { border-color: color-mix(in srgb, var(--a-cy) 60%, transparent); background: color-mix(in srgb, var(--a-plate) 82%, transparent); color: var(--a-cy); }
+.app .sc-darts > .is-plan.is-next { border-color: var(--a-cy); background: var(--a-cy); color: #14171e; }
+
+/* Counting with the camera, built like a TV graphic: scoreboard, board from the front, ribbon, what is left with the darts
+   beside it. Every part has its height, the board takes the rest. */
+.app .cam { position: relative; z-index: 0; isolation: isolate; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; touch-action: none; }
+/* The straightened picture is much larger than its box. Safari on the iPhone may show what is outside: everything else
+   stands above it, on a ground of its own, and nothing can scroll the menu away. */
+.app .scoring { overflow: clip; }
+.app .sc-top:has(+ .cam) { position: relative; z-index: 1; flex-shrink: 0; background: var(--a-bg); }
+.app .cam-top, .app .cam-ribbon, .app .cam-panel, .app .cam-board, .app .cam-mid .cam-darts { position: relative; z-index: 1; }
+.app .cam-key { display: flex; flex-shrink: 0; align-items: center; gap: 7px; min-height: 42px; border-radius: 9px; background: var(--a-key); padding: 0 13px; color: var(--a-ink); font-size: 16px; font-weight: 700; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12); }
+.app .cam-key:active { opacity: 0.7; }
+.app .cam-key:disabled { opacity: 0.4; }
+.app .cam > * { flex-shrink: 0; }
+.app .cam-top { --cam-won: 32px; --cam-value: 84px; }
+.app .cam-top button { font: inherit; }
+.app .cam-top .tv-big { line-height: 1; }
+.app .cam-mid { flex: 1 1 0 !important; min-height: 0; display: flex; gap: 8px; }
+.app .cam-picture { position: relative; z-index: 0; isolation: isolate; contain: paint; flex: 1 1 0; min-width: 0; overflow: hidden; border-radius: var(--a-radius); background: var(--a-plate); }
+.app .cam-video { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; }
+.app .cam-ribbon { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: clamp(46px, 6.8dvh, 56px); overflow: hidden; border-radius: var(--a-radius); padding: 0 14px; color: #fff; font-size: 22px; }
+.app .cam-ribbon small { flex-shrink: 0; text-align: right; font-size: 0.7em; font-weight: 700; opacity: 0.9; }
+.app .cam-ribbon.is-live { background: linear-gradient(90deg, #d63cf0 0%, #7b4dff 42%, #2f7bff 100%); }
+.app .cam-ribbon.is-plain { background: var(--a-plate); }
+.app .cam-ribbon.is-good { background: #1c8f4f; }
+.app .cam-ribbon.is-warn { background: var(--a-acc); color: var(--a-acc-ink); }
+.app .cam-panel { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 8px; padding: 8px; }
+.app .cam-score { container-type: inline-size; position: relative; display: flex; min-width: 0; flex-direction: column; justify-content: space-between; padding: 4px 4px 2px 6px; }
+.app .cam-label { font-size: clamp(14px, 1.7dvh, 20px); font-weight: 600; line-height: 1.2; color: var(--a-plate-mut); }
+/* As large as the room allows, but never wider: --n is the number of digits. */
+.app .cam-value { font-size: min(clamp(64px, 14dvh, 190px), calc(100cqi / (var(--n) * 0.64))); font-weight: 800; line-height: 0.86; letter-spacing: -0.04em; transform-origin: left center; }
+.app .cam-figures { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; font-size: clamp(14px, 9cqi, max(18px, 2.2dvh)); }
+.app .cam-figures .cam-label { font-size: 0.78em; }
+.app .cam-sum { font-size: 1.5em; line-height: 1; }
+.app .cam-darts { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.app .cam-dart { position: relative; display: flex; flex: 1; align-items: center; justify-content: center; min-height: clamp(40px, 6.8dvh, 60px); border-radius: 6px; background: rgba(255, 255, 255, 0.07); color: rgba(255, 255, 255, 0.28); font-size: clamp(24px, 4.3dvh, 38px); font-weight: 800; line-height: 1; letter-spacing: -0.01em; }
+.app .cam-dart > i { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-size: 13px; font-style: normal; font-weight: 700; opacity: 0.65; }
+.app .cam-dart > span { padding-left: 10px; }
+.app .cam-dart.is-next { box-shadow: inset 4px 0 0 var(--a-hi); color: var(--a-hi); }
+/* What to throw at is cyan, what was thrown is white. */
+.app .cam-dart.is-plan { background: rgba(98, 216, 232, 0.14); color: var(--a-cy); }
+.app .cam-dart.is-plan.is-next { background: var(--a-cy); color: #14171e; }
+.app .cam-dart.is-hit { background: #fff; color: #1c1f26; }
+/* Cricket: the darts stand beside the board, its table has the room below. */
+.app .cam.has-board .cam-darts { width: clamp(84px, 25vw, 132px); }
+.app .cam.has-board .cam-dart { background: var(--a-plate); color: rgba(255, 255, 255, 0.4); }
+.app .cam.has-board .cam-dart.is-next { color: var(--a-hi); }
+.app .cam.has-board .cam-dart.is-hit { background: #fff; color: #1c1f26; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12); }
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) {
+  .app .cam { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: max-content max-content minmax(0, 1fr); gap: var(--gap) clamp(10px, 1.5vw, 22px); }
+  .app .cam-mid { grid-row: 1 / -1; grid-column: 1; }
+  .app .cam-top, .app .cam-ribbon, .app .cam-panel, .app .cam-board { grid-column: 2; min-width: 0; }
+  .app .cam-panel, .app .cam-board { grid-row: 3; }
+  .app .cam-ribbon { grid-row: 2; height: clamp(40px, 9dvh, 78px); font-size: clamp(20px, 4dvh, 34px); padding-inline: clamp(14px, 1.6vw, 24px); }
+  .app .cam-top { grid-row: 1; --cam-won: clamp(30px, 3.6vw, 60px); --cam-value: clamp(84px, 9.4vw, 140px); }
+  .app .cam-top .tv-row { flex: none; height: clamp(34px, calc(22dvh / var(--seats)), 88px); }
+  .app .cam-top .tv-name { font-size: clamp(19px, 4.6dvh, 38px); }
+  .app .cam-top .tv-small { font-size: clamp(18px, 4.4dvh, 34px); }
+  .app .cam-top .tv-big { font-size: clamp(26px, 6.4dvh, 52px); padding-right: 14px; }
+  .app .cam-panel.grit { background-size: cover; }
+  .app .cam-value { font-size: min(30dvh, calc(100cqi / (var(--n) * 0.64))); }
+  .app .cam-label { font-size: clamp(13px, 2.4dvh, 20px); }
+  .app .cam-figures { font-size: clamp(14px, min(3.4dvh, 9cqi), 30px); }
+  .app .cam-dart { min-height: 0; font-size: clamp(24px, 6.6dvh, 60px); }
+  .app .cam.has-board .cam-darts { width: clamp(84px, 11vw, 170px); }
+  .app .cam-board { display: flex; min-height: 0; }
+  .app .cam-board .tv-board { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+}
+/* Low rows have no room for the country code below the flag. */
+@media (orientation: portrait) and (max-height: 760px), (orientation: landscape) and (max-height: 560px) {
+  .app .cam-top .flag-code { display: none; }
+}
+
+/* Tournament bracket: one round at a time on a narrow phone, all rounds side by side when there is room. */
+.app .bracket { display: grid; gap: 12px; }
+.app .bracket-col { display: none; flex-direction: column; gap: 8px; }
+.app .bracket-col.is-current { display: flex; }
+.app .bracket-head { display: none; }
+.app .bracket-list { display: flex; flex-direction: column; gap: 10px; }
+@media (min-width: 700px) {
+  .app .bracket-tabs { display: none; }
+  .app .bracket { grid-template-columns: repeat(var(--rounds), minmax(170px, 1fr)); overflow-x: auto; }
+  .app .bracket-col { display: flex; }
+  .app .bracket-head { display: block; padding: 0 4px; }
+  .app .bracket-list { flex: 1; justify-content: space-around; }
+}
+/* Landscape: lines from match to match, so the tree reads as one. */
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 740px), (orientation: landscape) and (min-width: 900px) {
+  .app .bracket { gap: 32px; }
+  .app .bracket-list { gap: 0; }
+  .app .bracket-line { min-height: 46px; }
+  .app .bracket-slot { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; padding-block: 6px; }
+  .app .bracket-col + .bracket-col .bracket-slot::before { content: ""; position: absolute; right: 100%; top: 50%; width: 16px; height: 2px; margin-top: -1px; background: var(--a-tree); }
+  .app .bracket-col:not(:last-child) .bracket-slot::after { content: ""; position: absolute; left: 100%; width: 16px; border: 0 solid var(--a-tree); border-right-width: 2px; }
+  .app .bracket-col:not(:last-child) .bracket-slot:nth-child(odd)::after { top: 50%; bottom: 0; border-top-width: 2px; margin-top: -1px; border-top-right-radius: 6px; }
+  .app .bracket-col:not(:last-child) .bracket-slot:nth-child(even)::after { top: 0; bottom: 50%; border-bottom-width: 2px; margin-bottom: -1px; border-bottom-right-radius: 6px; }
+}
