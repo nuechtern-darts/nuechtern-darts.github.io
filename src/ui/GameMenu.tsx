@@ -5,6 +5,7 @@ import { loadCaller, saveCaller, useCallerPrefs } from "@/lib/caller";
 import { setHaptics, useHaptics } from "@/lib/haptics";
 import { detector } from "@/lib/detector";
 import { Button } from "./bits";
+import { Glossary } from "./Glossary";
 import { LeaveGame } from "./LeaveGame";
 import { CheckoutChoice, CountChoice, ThemeChoice, Toggle } from "./ViewSettings";
 
@@ -69,6 +70,11 @@ export function GameMenu({ running, resumable, x01, rules, camera = null, onHist
               {rules && <p>{rules}</p>}
               <p>Double und Triple vor der Zahl antippen. 25 ist der grüne Ring in der Mitte, Bull der rote Punkt (50).</p>
               <p>Die Zahl in Klammern hinter dem Namen ist der Platz in der Rangliste.</p>
+              {x01 && <p>Farbige Felder bei den Darts sind Vorschläge, noch keine Würfe.</p>}
+              <details>
+                <summary className="flex min-h-[40px] cursor-pointer items-center text-[15px] font-semibold text-link">Dart-Begriffe erklärt</summary>
+                <Glossary />
+              </details>
             </div>
             <div className="flex flex-col gap-2">
               {onHistory && (

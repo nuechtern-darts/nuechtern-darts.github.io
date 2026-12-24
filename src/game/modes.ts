@@ -39,7 +39,7 @@ export const MODE_LABEL: Record<GameMode, string> = {
 export const MODE_INFO: Record<Exclude<GameMode, "x01">, string> = {
   cricket: "15 bis 20 und Bull je dreimal treffen, dann gibt es Punkte, solange der Gegner die Zahl noch offen hat. Wer alles zu hat und vorne liegt, gewinnt.",
   atc: "Der Reihe nach 1 bis 20 und zum Schluss Bull treffen. Wer zuerst durch ist, gewinnt.",
-  bobs27: "Du startest mit 27 Punkten. Pro Runde 3 Darts auf ein Doppel, von D1 bis Bull. Jeder Treffer gibt den Wert des Doppels, keiner kostet ihn. Unter 0 ist Schluss.",
+  bobs27: "Du startest mit 27 Punkten. Pro Runde 3 Darts auf ein Doppel, von D1 bis Bull. Jeder Treffer bringt den Wert des Doppels dazu. Triffst du mit keinem Dart, wird der Wert einmal abgezogen. Unter 0 ist Schluss.",
   score99: "33 Aufnahmen auf die 20. Zählt Punkte und Triple-Treffer und zeigt, wohin deine Darts wandern.",
   nine: "Checke 121 mit höchstens 9 Darts auf ein Doppel. Geschafft: Die nächste Zahl ist um 1 höher. Nicht geschafft: zurück zur Basis. Schaffst du es mit 3 Darts, steigt auch die Basis. 10 Versuche.",
   shanghai: "Jede Runde ein Feld (Runde 1 = die 1). Punkte = Treffer mal Zahl. Single, Double und Triple in einer Aufnahme ist ein Shanghai und gewinnt sofort.",

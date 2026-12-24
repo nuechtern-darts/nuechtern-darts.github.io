@@ -28,7 +28,6 @@ export function HomeIdle({ last, players }: { last: Tournament | null; players: 
   const games = useColl("games");
   const season = useMemo(() => (seasons ?? []).filter((s) => !s.closed).sort((a, b) => b.createdAt - a.createdAt)[0] ?? null, [seasons]);
   const table = useMemo(() => (season && tournaments && games ? leaders(season, tournaments, games) : null), [season, tournaments, games]);
-  const rec = useMemo(() => records(games ?? []), [games]);
   const recent = useMemo(() => (games ?? []).filter((g) => g.result && g.players.length === 2).sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0)).slice(0, 5), [games]);
   const name = (id: string) => players.get(id)?.name ?? "?";
   const hasTable = !!season && !!table && table.rows.length > 0;
@@ -63,25 +62,7 @@ export function HomeIdle({ last, players }: { last: Tournament | null; players: 
         </section>
       )}
 
-      {/* All-time records */}
-      {(
-        <section className="up wide:order-1 wide:col-span-2" style={{ animationDelay: ".14s" }}>
-          <div className="px-1 pb-1.5 pt-1 text-[12px] font-bold uppercase tracking-[.08em] text-mut">Rekorde</div>
-          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 wide:gap-4">
-            {rec.map((r) => (
-              <div key={r.label} className="plate grit flex">
-                <span className="w-1.5 shrink-0 bg-cy" />
-                <div className="relative min-w-0 px-3 py-2.5">
-                  <div className="text-[10px] font-extrabold tracking-[.08em] text-cy">{r.label.toUpperCase()}</div>
-                  <div className="num chalk chalkw truncate text-[30px] font-extrabold leading-tight">{r.value}</div>
-                  <div className="truncate text-[13px] font-semibold text-plate-mut">{r.player ? name(r.player) : "Noch frei"}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-          <p className="px-1 pt-1.5 text-[12px] leading-snug text-mut">Aus allen fertigen X01-Spielen, auch 1v1 und gegen den Bot. Der Average zählt ab 9 Darts, das kürzeste Leg nur bei 501.</p>
-        </section>
-      )}
+      <Records games={games ?? []} players={players} className="wide:order-1 wide:col-span-2" />
 
       {/* Last matches */}
       {recent.length > 0 && (
@@ -96,6 +77,34 @@ export function HomeIdle({ last, players }: { last: Tournament | null; players: 
 
       {last && <LastTournament t={last} players={players} />}
     </div>
+  );
+}
+
+/** All-time records of everybody. */
+export function Records({ games, players, className = "" }: { games: Game[]; players: Players; className?: string }) {
+  const rec = useMemo(() => records(games), [games]);
+  return (
+    <section className={`up ${className}`} style={{ animationDelay: ".14s" }}>
+      <div className="px-1 pb-1.5 pt-1 text-[12px] font-bold uppercase tracking-[.08em] text-mut">Rekorde</div>
+      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 wide:gap-4">
+        {rec.map((r) => (
+          <div key={r.label} className="plate grit flex">
+            <span className="w-1.5 shrink-0 bg-cy" />
+            <div className="relative min-w-0 px-3 py-2.5">
+              <div className="text-[10px] font-extrabold tracking-[.08em] text-cy">{r.label.toUpperCase()}</div>
+              <div className="num chalk chalkw truncate text-[30px] font-extrabold leading-tight">{r.value}</div>
+              <div className="truncate text-[13px] font-semibold text-plate-mut">{r.player ? (players.get(r.player)?.name ?? "?") : "Noch frei"}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="px-1 pt-1.5 text-[12px] leading-snug text-mut">
+        Aus allen fertigen Spielen mit 301, 501 oder 701, auch 1v1 und gegen den Bot. Der Average zählt ab 9 Darts, das kürzeste Leg nur bei 501.{" "}
+        <Link href="/begriffe/" className="font-semibold text-link">
+          Was heißt das alles?
+        </Link>
+      </p>
+    </section>
   );
 }
 

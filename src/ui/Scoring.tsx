@@ -43,6 +43,8 @@ type Props = {
   locked?: boolean;
   /** The match is over and was counted on another phone. */
   elsewhere?: boolean;
+  /** Where the result screen leads back to. */
+  backLabel?: string;
   /** The whole tournament is finished. */
   over?: boolean;
 };
@@ -50,7 +52,7 @@ type Props = {
 type Edit = { turn: number; dart: number } | null;
 type Flash = { key: number; text: string; sub?: string; kind: "180" | "leg" | "set" | "bust" } | null;
 
-export default function Scoring({ game, players, title, onSave, onBack, next, watch, locked, elsewhere = false, over = false }: Props) {
+export default function Scoring({ game, players, title, onSave, onBack, next, watch, locked, elsewhere = false, over = false, backLabel = "Zur Übersicht" }: Props) {
   const [mult, setMult] = useState<Multiplier>(1);
   const [edit, setEdit] = useState<Edit>(null);
   // Who only watches cannot correct anything, also not once the match is over.
@@ -211,6 +213,8 @@ export default function Scoring({ game, players, title, onSave, onBack, next, wa
   const lastClosed = leg.turns.filter((t) => !t.open).slice(-1)[0];
 
   const wayOut = checkout?.map((d) => d.label) ?? null;
+  /** The coloured fields are only a suggestion: to finish, or to leave a good double. */
+  const tip = !checkout ? null : checkout.reduce((s, d) => s + d.points, 0) === remaining ? "Tipp: Checkout" : "Tipp: Stellen";
 
   // A dart of a finished match is being corrected: the keypad comes back for it.
   // Whoever threw the last dart can take it back at once; later, or on another phone, the app asks first.
@@ -357,6 +361,7 @@ export default function Scoring({ game, players, title, onSave, onBack, next, wa
                   {lastClosed ? (
                     <>
                       <span>Letzte Aufnahme</span>
+                      {tip && !watch && <span className="sc-tip ml-2 rounded-full bg-[color-mix(in_srgb,var(--a-plate)_82%,transparent)] px-2 py-0.5 text-[12px] font-bold text-cy">{tip}</span>}
                       {lastClosed.bust ? <span className="sc-value num">überworfen</span> : <span className="sc-value num">{lastClosed.scored}</span>}
                     </>
                   ) : (
@@ -409,7 +414,7 @@ export default function Scoring({ game, players, title, onSave, onBack, next, wa
             )}
           </div>
         ) : (
-          <Result state={state} stats={stats} game={game} name={name} next={next} onBack={onBack} fixing={fixLast !== null} ask={askUndo} onUndo={locked ? null : (fixLast ?? undoMine)} />
+          <Result state={state} stats={stats} game={game} name={name} next={next} onBack={onBack} backLabel={backLabel} fixing={fixLast !== null} ask={askUndo} onUndo={locked ? null : (fixLast ?? undoMine)} />
         )}
       </div>
       )}
@@ -497,7 +502,7 @@ export function UndoResult({ fixing, ask, onUndo }: { fixing: boolean; ask: stri
   );
 }
 
-function Result({ state, stats, game, name, next, onBack, fixing, ask, onUndo }: { state: MatchState; stats: ReturnType<typeof matchStats>; game: Game; name: (i: number) => string; next?: Props["next"]; onBack: () => void; fixing: boolean; ask: string | null; onUndo: (() => void) | null }) {
+function Result({ state, stats, game, name, next, onBack, backLabel, fixing, ask, onUndo }: { state: MatchState; stats: ReturnType<typeof matchStats>; game: Game; name: (i: number) => string; next?: Props["next"]; onBack: () => void; backLabel: string; fixing: boolean; ask: string | null; onUndo: (() => void) | null }) {
   const w = state.winner!;
   const score = game.settings.setsToWin > 0 ? state.sets : state.legsTotal;
   const report = game.players.length > 1 ? matchReport({ seed: game.id, names: game.players.map((_, i) => name(i)), winner: w, score, stats, start: game.settings.start }) : "";
@@ -576,7 +581,7 @@ function Result({ state, stats, game, name, next, onBack, fixing, ask, onUndo }:
         <div className="grid grid-cols-2 gap-2">
           <UndoResult fixing={fixing} ask={ask} onUndo={onUndo} />
           <Button kind="plain" onClick={onBack} className="!px-2 !text-[15px]">
-            Zur Übersicht
+            {backLabel}
           </Button>
         </div>
       </div>

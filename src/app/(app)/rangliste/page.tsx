@@ -14,6 +14,7 @@ import { inSeason, seasonTable, type EveningResult } from "@/tournament/season";
 import { DEFAULT_POINTS, placements, type PointsRule, type Result } from "@/tournament/tournament";
 import { Badge, Button, Card, Divider, Row, SectionTitle, Segmented } from "@/ui/bits";
 import { Field, GameForm, type GameSetup } from "@/ui/SettingsForm";
+import { Records } from "@/ui/Home";
 import { Duels } from "@/ui/Duels";
 import { EloTable } from "@/ui/EloTable";
 import { chooseEvening } from "@/lib/viewPrefs";
@@ -98,6 +99,7 @@ function Rangliste() {
             )}
             {data && tab === "table" && <Table season={season} data={data} players={players} onNewSeason={(seasons ?? []).some((s) => !s.closed && s.id !== season.id) ? null : startSeason} onEnd={() => void endSeason(season).catch(() => {})} manage={manage} />}
             {data && tab === "stats" && <Stats data={data} players={players} />}
+            {tab === "stats" && <Records games={games ?? []} players={players} />}
           </>
         )}
       </div>

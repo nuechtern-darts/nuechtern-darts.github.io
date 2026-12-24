@@ -183,7 +183,7 @@ export default function NeuesTurnier() {
                 <span>
                   Zählt für die Rangliste
                   <span className="block text-[13px] text-mut">
-                    {settled ? "Die Play-offs haben begonnen, die Tabelle steht fest." : `${season.name} · Abend ${eveningNo} von ${season.evenings}`}
+                    {!inSeason && !settled ? "Keine Punkte für die Tabelle. Für Elo zählen alle Turniere." : settled ? "Die Play-offs haben begonnen, die Tabelle steht fest." : `${season.name} · Abend ${eveningNo} von ${season.evenings}`}
                   </span>
                 </span>
                 <input type="checkbox" checked={countsForSeason} disabled={settled} onChange={(e) => setInSeason(e.target.checked)} className="h-6 w-6 accent-[var(--a-link)] disabled:opacity-40" />

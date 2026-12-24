@@ -55,6 +55,11 @@ export default function Einstellungen() {
                 <span className="text-mut">›</span>
               </Row>
               <Divider />
+              <Row href="/begriffe/">
+                <span className="flex-1">Dart-Begriffe einfach erklärt</span>
+                <span className="text-mut">›</span>
+              </Row>
+              <Divider />
               <Row href="/spiel/?neu=1">
                 <span className="flex-1">Freies Spiel</span>
                 <span className="text-mut">›</span>
