@@ -73,7 +73,8 @@ export type SyncStatus = {
 
 /** Darts in our version of a game that the server's version does not have. */
 function lostDarts(ours: AnyDoc, theirs: AnyDoc | undefined): number {
-  const flat = (d: AnyDoc | undefined) => ((d as { turns?: { darts?: unknown }[] } | undefined)?.turns ?? []).flatMap((t) => (Array.isArray(t.darts) ? t.darts : [t]).map((x) => JSON.stringify(x)));
+  // By field: the server sorts the keys its own way, and the camera may measure the place of a dart again.
+  const flat = (d: AnyDoc | undefined) => ((d as { turns?: { darts?: unknown; total?: number }[] } | undefined)?.turns ?? []).flatMap((t) => (Array.isArray(t.darts) ? t.darts.map((x: { segment: number; multiplier: number }) => `${x.segment}-${x.multiplier}`) : [`total ${t.total}`]));
   const [a, b] = [flat(ours), flat(theirs)];
   let same = 0;
   while (same < a.length && a[same] === b[same]) same++;

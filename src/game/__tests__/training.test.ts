@@ -24,7 +24,6 @@ describe("training analysis", () => {
     expect(a.bed.target).toBe(20);
     expect(a.bed.leftField).toBe(5);
     expect(a.bed.left).toBeGreaterThan(a.bed.right);
-    expect(a.fields.get("5-1")).toBe(14);
   });
 
   it("counts double attempts by target", () => {

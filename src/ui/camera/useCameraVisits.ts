@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { waitsForPull } from "@/vision/tracker";
+import { waitsForPull, type TrackedDart } from "@/vision/tracker";
 import type { Game } from "@/data/types";
-import type { Dart, Turn } from "@/game/x01";
+import { dartWithPlace, type Dart, type Turn } from "@/game/x01";
 import { dartCounts, syncVisits, type SeenVisit, type VisitLink } from "@/game/visits";
 import { isBot } from "@/logic/bots";
 import { detector, useDetector, type DetectorState, type VisitView } from "@/lib/detector";
@@ -44,10 +44,18 @@ export function forgetTurns(gameId: string, turn: number) {
   book.from = Math.max(book.from, (current?.darts.length ? current.id : (done.at(-1)?.id ?? 0)) + 1);
 }
 
+/**
+ * Is the tip exact enough to show where the dart stuck? Only if the tip model
+ * measured it and was sure (within 3 mm for 331 of 340 checked darts), or
+ * somebody pointed at it in the picture. The difference picture alone is often
+ * right about the field, but off by a centimetre and more.
+ */
+const placeIsKnown = (d: TrackedDart) => !d.picked && (d.corrected || (!!d.measured && !d.vague));
+
 const toSeen = (v: VisitView): SeenVisit => ({
   id: v.id,
   done: v.done,
-  darts: v.darts.map((d) => ({ score: d.score, missing: d.source === "missing", unsure: !v.done && waitsForPull(d) })),
+  darts: v.darts.map((d) => ({ score: dartWithPlace(d.score, placeIsKnown(d) ? d.tip : null), missing: d.source === "missing", unsure: !v.done && waitsForPull(d) })),
 });
 
 export type CameraCount = {
