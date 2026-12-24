@@ -220,9 +220,9 @@ export function winnerScore(g: Game): string {
   return winner === g.players[0] ? `${legsA}:${legsB}` : `${legsB}:${legsA}`;
 }
 
-/** Match length in words: "1 Leg", "Best of 5 Legs" or "Best of 3 Sets". */
+/** Match length, short: "Bo5" (legs) or "Bo3 Sets". */
 export function lengthText(l: StageLength): string {
-  return l.setsToWin > 0 ? `Best of ${l.setsToWin * 2 - 1} Sets` : bestOfLegs(l.legsToWin);
+  return l.setsToWin > 0 ? `Bo${l.setsToWin * 2 - 1} Sets` : `Bo${l.legsToWin * 2 - 1}`;
 }
 
 /** Is this an X01 game (the only kind with averages, checkouts and so on)? */

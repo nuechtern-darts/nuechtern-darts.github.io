@@ -269,7 +269,7 @@ export default function NeuesTurnier() {
                         <select aria-label={`${st.label}: Legs`} value={len.legsToWin} onChange={(e) => set({ legsToWin: Number(e.target.value) })} className="min-h-[40px] rounded-md bg-fill px-2 text-[15px]">
                           {[1, 2, 3, 4, 5, 6].map((n) => (
                             <option key={n} value={n}>
-                              {len.setsToWin > 0 ? `Set: ${bestOfLegs(n)}` : bestOfLegs(n)}
+                              {len.setsToWin > 0 ? `Set: Bo${n * 2 - 1} Legs` : bestOfLegs(n)}
                             </option>
                           ))}
                         </select>

@@ -209,10 +209,7 @@ function Table({ season, data, players, onNewSeason, onEnd, manage }: { season: 
                 <th className="py-2 text-right font-semibold">Abende</th>
                 <th className="py-2 text-right font-semibold">Siege</th>
                 <th className="py-2 text-right font-semibold">Legs ±</th>
-                <th className="py-2 pr-4 text-right font-semibold">
-                  <span className="wide:hidden">Pkt</span>
-                  <span className="hidden wide:inline">Punkte</span>
-                </th>
+                <th className="py-2 pr-4 text-right font-semibold">Pkt</th>
               </tr>
             </thead>
             <tbody>

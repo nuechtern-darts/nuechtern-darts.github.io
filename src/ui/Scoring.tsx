@@ -213,8 +213,6 @@ export default function Scoring({ game, players, title, onSave, onBack, next, wa
   const lastClosed = leg.turns.filter((t) => !t.open).slice(-1)[0];
 
   const wayOut = checkout?.map((d) => d.label) ?? null;
-  /** The coloured fields are only a suggestion: to finish, or to leave a good double. */
-  const tip = !checkout ? null : checkout.reduce((s, d) => s + d.points, 0) === remaining ? "Tipp: Checkout" : "Tipp: Stellen";
 
   // A dart of a finished match is being corrected: the keypad comes back for it.
   // Whoever threw the last dart can take it back at once; later, or on another phone, the app asks first.
@@ -361,7 +359,6 @@ export default function Scoring({ game, players, title, onSave, onBack, next, wa
                   {lastClosed ? (
                     <>
                       <span>Letzte Aufnahme</span>
-                      {tip && !watch && <span className="sc-tip ml-2 rounded-full bg-[color-mix(in_srgb,var(--a-plate)_82%,transparent)] px-2 py-0.5 text-[12px] font-bold text-cy">{tip}</span>}
                       {lastClosed.bust ? <span className="sc-value num">überworfen</span> : <span className="sc-value num">{lastClosed.scored}</span>}
                     </>
                   ) : (
