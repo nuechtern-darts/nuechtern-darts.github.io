@@ -39,6 +39,8 @@ type Props = {
   locked?: boolean;
   /** The match is over and was counted on another phone. */
   elsewhere?: boolean;
+  /** Where the result screen leads back to. */
+  backLabel?: string;
   /** The whole tournament is finished. */
   over?: boolean;
 };
@@ -46,7 +48,7 @@ type Props = {
 type Flash = { key: number; text: string; sub?: string } | null;
 
 /** Scoring screen for Cricket, Around the Clock and Shanghai. */
-export default function ModeScoring({ game, players, title, onSave, onBack, next, watch, locked, elsewhere = false, over = false }: Props) {
+export default function ModeScoring({ game, players, title, onSave, onBack, next, watch, locked, elsewhere = false, over = false, backLabel = "Zur Übersicht" }: Props) {
   const mode = game.mode as Exclude<GameMode, "x01">;
   const modeName = game.modeOpts?.atcDoubles ? "Doppel-Runde" : MODE_LABEL[mode];
   const opts = useMemo(() => game.modeOpts ?? {}, [game.modeOpts]);
@@ -316,7 +318,7 @@ export default function ModeScoring({ game, players, title, onSave, onBack, next
             )}
           </div>
         ) : (
-          <ModeResult state={state} game={game} name={name} next={next} onBack={onBack} fixing={fixLast !== null} ask={askUndo} onUndo={locked ? null : (fixLast ?? undoMine)} />
+          <ModeResult state={state} game={game} name={name} next={next} onBack={onBack} backLabel={backLabel} fixing={fixLast !== null} ask={askUndo} onUndo={locked ? null : (fixLast ?? undoMine)} />
         )}
       </div>
       )}
@@ -478,7 +480,7 @@ function TargetBoard({ state, game, players, ranks }: BoardProps) {
   );
 }
 
-function ModeResult({ state, game, name, next, onBack, fixing, ask, onUndo }: { state: ModeMatch; game: Game; name: (i: number) => string; next?: Props["next"]; onBack: () => void; fixing: boolean; ask: string | null; onUndo: (() => void) | null }) {
+function ModeResult({ state, game, name, next, onBack, backLabel, fixing, ask, onUndo }: { state: ModeMatch; game: Game; name: (i: number) => string; next?: Props["next"]; onBack: () => void; backLabel: string; fixing: boolean; ask: string | null; onUndo: (() => void) | null }) {
   const w = state.winner!;
   const rows = summary(state);
   const solo = game.players.length === 1;
@@ -533,7 +535,7 @@ function ModeResult({ state, game, name, next, onBack, fixing, ask, onUndo }: { 
         <div className="grid grid-cols-2 gap-2">
           <UndoResult fixing={fixing} ask={ask} onUndo={onUndo} />
           <Button kind="plain" onClick={onBack} className="!px-2 !text-[15px]">
-            Zur Übersicht
+            {backLabel}
           </Button>
         </div>
       </div>

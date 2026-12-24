@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useApp } from "@/data/AppProvider";
@@ -55,7 +56,7 @@ export default function TrainingPage() {
   const tournaments = useColl("tournaments");
   const facts = useMemo(() => (me && games ? factsFor(me, games, tournaments ?? []) : null), [me, games, tournaments]);
   const results = useMemo(() => {
-    const r = new Map<DrillId, { best: number; last: number; count: number }>();
+    const r = new Map<DrillId, { best: number; last: number; all: { id: string; at: number; value: number }[] }>();
     if (!me || !games) return r;
     const mine = games.filter((g) => g.players.length === 1 && g.players[0] === me && g.result).sort((x, y) => (x.finishedAt ?? 0) - (y.finishedAt ?? 0));
     for (const g of mine) {
@@ -64,7 +65,7 @@ export default function TrainingPage() {
       if (!id || v === null) continue;
       const better = DRILLS.find((d) => d.id === id)!.better;
       const prev = r.get(id);
-      r.set(id, { best: prev ? (better === "high" ? Math.max(prev.best, v) : Math.min(prev.best, v)) : v, last: v, count: (prev?.count ?? 0) + 1 });
+      r.set(id, { best: prev ? (better === "high" ? Math.max(prev.best, v) : Math.min(prev.best, v)) : v, last: v, all: [{ id: g.id, at: g.finishedAt ?? g.createdAt, value: v }, ...(prev?.all ?? [])] });
     }
     return r;
   }, [games, me]);
@@ -103,6 +104,21 @@ export default function TrainingPage() {
                       <div className="text-[17px] font-extrabold">{d.title}</div>
                       <p className="flex-1 text-[13px] leading-snug text-mut">{d.text}</p>
                       <div className="num text-[13px] font-semibold">{r ? `Bestwert ${r.best} ${d.unit} · zuletzt ${r.last}` : "Noch nicht gespielt"}</div>
+                      {r && r.all.length > 1 && (
+                        <details>
+                          <summary className="flex min-h-[36px] cursor-pointer items-center text-[13px] font-semibold text-link">Alle {r.all.length} Ergebnisse</summary>
+                          <div className="max-h-[220px] overflow-y-auto">
+                            {r.all.slice(0, 50).map((x) => (
+                              <Link key={x.id} href={`/spiel/?id=${encodeURIComponent(x.id)}`} className="num flex min-h-[36px] items-center justify-between border-t border-line text-[13px]">
+                                <span className="text-mut">{new Date(x.at).toLocaleDateString("de-DE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                                <span className="font-semibold">
+                                  {x.value} {d.unit} ›
+                                </span>
+                              </Link>
+                            ))}
+                          </div>
+                        </details>
+                      )}
                       <Button onClick={() => start(d.id)} className="!min-h-[44px] uppercase tracking-wide">
                         Starten
                       </Button>

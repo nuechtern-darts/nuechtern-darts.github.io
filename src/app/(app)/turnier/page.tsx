@@ -367,13 +367,13 @@ function Placements({ view, players, rule }: { view: EveningView; players: Map<s
   const first = rows[0]?.[0];
   return (
     <div className="contents wide:grid wide:grid-cols-2 wide:gap-4">
-      {/* Winner plate beside the list, landscape only. */}
-      <div className="plate grit hidden min-h-[220px] flex-col items-center justify-center gap-1 text-center wide:flex">
+      {/* Winner plate: above the list, in landscape beside it. */}
+      <div className="plate grit flex min-h-[220px] flex-col items-center justify-center gap-1 px-3 py-5 text-center">
         <span className="streak w-[150px]" style={{ top: 10, left: -20, height: 18, background: "linear-gradient(90deg,#2f7bff,#d63cf0)" }} />
         <span className="streak w-[140px]" style={{ bottom: 12, right: -24, height: 16, background: "linear-gradient(90deg,#7b4dff,#d63cf0)" }} />
         <Badge player={players.get(first)} size={76} />
         <span className="relative mt-3 text-[14px] font-extrabold tracking-[.1em] text-cy">TURNIERSIEGER</span>
-        <span className="chalk chalkw relative text-[clamp(34px,4.6vw,64px)] font-extrabold leading-none">{players.get(first)?.name ?? "?"}</span>
+        <span className="chalk chalkw relative max-w-full break-words text-[clamp(34px,4.6vw,64px)] font-extrabold leading-none">{players.get(first)?.name ?? "?"}</span>
       </div>
       <Card>
         {rows.map(([pid, place], i) => (

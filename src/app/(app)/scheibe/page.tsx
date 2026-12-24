@@ -56,11 +56,11 @@ function Scheibe() {
     void startMatch(store, t, match, board, deviceId()).catch(() => {});
   }, [t, settled, match, planned, held, store, board]);
 
-  if (t === undefined || (t && !view)) return <Shell bare><div className="late p-6 text-mut">Lädt …</div></Shell>;
+  if (t === undefined || (t && !view)) return <Shell bare><div className="late w-full p-6 text-mut">Lädt …</div></Shell>;
   if (!t || !view)
     return (
       <Shell bare>
-        <div className="safe-x safe-top flex flex-col items-start gap-4">
+        <div className="safe-x safe-top flex w-full flex-col items-start gap-4">
           <p>Dieses Turnier gibt es nicht mehr.</p>
           <Button href="/">Zur Übersicht</Button>
         </div>
@@ -70,7 +70,7 @@ function Scheibe() {
   if (t.status === "cancelled")
     return (
       <Shell bare>
-        <div className="safe-x safe-top flex min-h-[100dvh] flex-col items-center justify-center gap-4 text-center">
+        <div className="safe-x safe-top flex min-h-[100dvh] w-full flex-col items-center justify-center gap-4 text-center">
           <div className="text-[15px] text-mut">{t.name} · Scheibe {board}</div>
           <div className="text-[22px] font-semibold">Turnier abgebrochen</div>
           <p className="max-w-[360px] text-[15px] text-mut">Hier wird nicht mehr gezählt. Der Spielstand bleibt gespeichert, falls ihr das Turnier fortsetzt.</p>
@@ -87,9 +87,13 @@ function Scheibe() {
   const name = (pid: string | null) => (pid ? (players.get(pid)?.name ?? "?") : "offen");
 
   if (!game) {
+    const winner = view.placements ? [...view.placements].find(([, p]) => p === 1)?.[0] : null;
+    // Everything that is left is being played on the other boards already.
+    const left = view.matches.filter((m) => !m.result);
+    const lastOnes = left.length > 0 && left.every((m) => view.onBoard[m.id]) ? left.map((m) => `${m.label}: ${name(m.playerA)} gegen ${name(m.playerB)} läuft auf Scheibe ${view.onBoard[m.id]}.`).join(" ") : null;
     return (
       <Shell bare>
-        <div className="safe-x safe-top flex min-h-[100dvh] flex-col items-center justify-center gap-4 text-center">
+        <div className="safe-x safe-top flex min-h-[100dvh] w-full flex-col items-center justify-center gap-4 text-center">
           <div className="text-[15px] text-mut">{t.name} · Scheibe {board}</div>
           {match ? (
             <>
@@ -105,11 +109,13 @@ function Scheibe() {
             </>
           ) : (
             <>
-              <div className="text-[22px] font-semibold">{view.placements ? "Turnier beendet" : "Warte auf das nächste Match …"}</div>
+              <div className="text-[22px] font-semibold">{view.placements ? "Turnier beendet" : lastOnes ? "Hier kommt kein Match mehr" : "Warte auf das nächste Match …"}</div>
+              {winner && <div className="text-[17px]">Turniersieger: <b>{name(winner)}</b></div>}
+              {lastOnes && <p className="max-w-[360px] text-[15px] text-mut">{lastOnes}</p>}
               {view.placements && <Button href={`/turnier/?id=${t.id}&tab=ergebnis`}>Ergebnis ansehen</Button>}
             </>
           )}
-          {!view.placements && (
+          {!view.placements && !lastOnes && (
             <div className="w-full max-w-[360px]">
               <CountChoice />
             </div>
@@ -141,7 +147,7 @@ function Scheibe() {
           const loser = g.result ? g.players.find((p) => p !== g.result!.winner)! : "";
           void save(g, game, g.result ? { title: `Match vorbei · Scheibe ${board}`, body: `${name(g.result.winner)} schlägt ${name(loser)} ${winnerScore(g)}. Die Scheibe ist frei.` } : undefined);
         }}
-        next={{ label: "Nächstes Match", onClick: () => setHeld(null) }}
+        next={view.placements ? { label: "Zum Turniersieger", onClick: () => router.push(`/turnier/?id=${t.id}&tab=ergebnis`) } : { label: "Nächstes Match", onClick: () => setHeld(null) }}
       />
     </Shell>
   );

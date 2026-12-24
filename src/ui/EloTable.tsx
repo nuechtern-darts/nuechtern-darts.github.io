@@ -50,7 +50,7 @@ export function EloTable({ games, tournaments, players }: { games: Game[]; tourn
         </table>
       </Card>
       <p className="px-1 text-[13px] text-mut wide:rounded-[10px] wide:bg-card wide:p-4 wide:text-[14px] wide:leading-relaxed">
-        Alle Turnier-Matches über alle Saisons. Jeder startet bei 1000. Ein Sieg gegen einen Stärkeren bringt mehr Punkte als gegen einen Schwächeren. 1v1-Spiele zählen nicht.
+        Alle Turnier-Matches über alle Saisons, auch aus Turnieren ohne das Häkchen „Zählt für die Rangliste“. Jeder startet bei 1000. Ein Sieg gegen einen Stärkeren bringt mehr Punkte als gegen einen Schwächeren. 1v1-Spiele zählen nicht.
       </p>
     </div>
   );
