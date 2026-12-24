@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/data/AppProvider";
-import { useHomeWay } from "@/lib/homescreen";
+import { useHomeWay, useIsIos } from "@/lib/homescreen";
 import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
 import { Button, Card, Divider, Row, SectionTitle } from "@/ui/bits";
 import { CallerSettings } from "@/ui/CallerSettings";
@@ -81,6 +81,7 @@ export default function Einstellungen() {
 
 function Counting() {
   const on = useHaptics();
+  const ios = useIsIos();
   return (
     <Card className="flex flex-col gap-1 p-4">
       <div className="pb-2">
@@ -90,13 +91,14 @@ function Counting() {
         <CheckoutChoice />
       </div>
       <Toggle label="Vibration beim Tippen" sub="Kurzes Ticken bei jeder Zahl auf der Tastatur" on={on} onChange={setHaptics} />
-      <p className="pt-1 text-[12px] leading-snug text-mut">Auf dem iPhone braucht es iOS 17.4 oder neuer und eingeschaltete „Systemhaptik“ (Einstellungen → Töne &amp; Haptik).</p>
+      {ios && <p className="pt-1 text-[12px] leading-snug text-mut">Auf dem iPhone braucht es iOS 17.4 oder neuer und eingeschaltete „Systemhaptik“ (Einstellungen → Töne &amp; Haptik).</p>}
     </Card>
   );
 }
 
 function Notifications() {
   const { sb, session } = useApp();
+  const ios = useIsIos();
   const [state, setState] = useState<PushState | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -116,7 +118,7 @@ function Notifications() {
   const text: Record<PushState, string> = {
     on: "An: Du bekommst eine Nachricht, wenn in deinem Turnier ein Match vorbei ist.",
     off: "Aus. Schalte sie ein, wenn du Turniere leitest.",
-    denied: "Blockiert. Erlaube Mitteilungen für diese App in den iPhone-Einstellungen.",
+    denied: ios ? "Blockiert. Erlaube Mitteilungen für diese App in den iPhone-Einstellungen." : "Blockiert. Erlaube Mitteilungen für diese App in den Einstellungen vom Browser: Schloss-Symbol neben der Adresse → Berechtigungen → Benachrichtigungen.",
     "needs-homescreen": "Auf dem iPhone gehen Mitteilungen nur, wenn du die App vom Homebildschirm öffnest (siehe unten).",
     unsupported: "Dieser Browser kann keine Mitteilungen.",
   };

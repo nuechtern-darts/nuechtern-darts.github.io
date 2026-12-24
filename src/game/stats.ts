@@ -1,5 +1,5 @@
 /** Player statistics from folded matches: average, first 9, 180s, checkout rate, highest finish. */
-import type { MatchState, TurnResult } from "./x01";
+import { dartsCounted, type MatchState, type TurnResult } from "./x01";
 
 export type PlayerStats = {
   darts: number;
@@ -45,10 +45,10 @@ export function addStats(a: PlayerStats, b: PlayerStats): PlayerStats {
 
 function countTurn(s: PlayerStats, t: TurnResult, nthTurnOfPlayer: number) {
   if (t.open) return; // only finished turns count
-  s.darts += t.dartsThrown;
+  s.darts += dartsCounted(t);
   s.points += t.scored;
   if (nthTurnOfPlayer < 3) {
-    s.first9Darts += t.dartsThrown;
+    s.first9Darts += dartsCounted(t);
     s.first9Points += t.scored;
   }
   if (t.scored === 180) s.t180++;
@@ -72,7 +72,7 @@ export function matchStats(m: MatchState): PlayerStats[] {
     for (const t of leg.turns) {
       countTurn(out[t.player], t, perPlayer[t.player]);
       perPlayer[t.player]++;
-      if (!t.open) dartsInLeg[t.player] += t.dartsThrown;
+      if (!t.open) dartsInLeg[t.player] += dartsCounted(t);
     }
     if (leg.winner !== null) {
       for (let p = 0; p < m.players; p++) out[p].legsPlayed++;

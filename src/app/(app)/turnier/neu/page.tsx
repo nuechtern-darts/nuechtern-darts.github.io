@@ -15,7 +15,7 @@ import { Button, Card, SectionTitle, Segmented } from "@/ui/bits";
 import { DescribeToggle, PlanDescription } from "@/ui/PlanDescription";
 import { PlayerPicker } from "@/ui/PlayerPicker";
 import { Field, GameForm, type GameSetup } from "@/ui/SettingsForm";
-import { eveningName, inSeason as inSeasonOf, seasonSettled } from "@/tournament/season";
+import { eveningName, freeName, inSeason as inSeasonOf, seasonSettled } from "@/tournament/season";
 import { chooseEvening } from "@/lib/viewPrefs";
 import { PageHeader, Shell } from "@/ui/Shell";
 import { TournamentInfo } from "@/ui/TournamentPreview";
@@ -63,7 +63,9 @@ export default function NeuesTurnier() {
   const settled = !!season && seasonSettled(season, tournaments ?? []);
   const countsForSeason = inSeason && !!season && !settled;
   const taken = useMemo(() => (tournaments ?? []).filter((t) => season && t.seasonId === season.id).map((t) => t.name), [tournaments, season]);
-  const defaultName = countsForSeason ? eveningName(eveningNo, taken) : `Turnier ${new Date().toLocaleDateString("de-DE")}`;
+  // Two with the same name could not be told apart on the start page.
+  const allNames = useMemo(() => (tournaments ?? []).map((t) => t.name), [tournaments]);
+  const defaultName = countsForSeason ? eveningName(eveningNo, taken) : freeName(`Turnier ${new Date().toLocaleDateString("de-DE")}`, allNames);
 
   // Build the structure up front: the button can explain what is wrong, and we know the rounds.
   const preview = useMemo(() => {
@@ -139,7 +141,7 @@ export default function NeuesTurnier() {
     setBusy(true);
     try {
       const t = await createTournament(store, {
-        name: name.trim() || defaultName,
+        name: name.trim() ? freeName(name.trim(), allNames) : defaultName,
         seasonId: season?.id ?? null,
         excluded: season ? !countsForSeason : undefined,
         format,

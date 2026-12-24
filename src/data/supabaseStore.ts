@@ -67,7 +67,18 @@ export type SyncStatus = {
   offline: boolean;
   /** Number of changes still to be sent. */
   waiting: number;
+  /** Darts counted here that were dropped, because another phone had gone on counting the game. */
+  lost: number;
 };
+
+/** Darts in our version of a game that the server's version does not have. */
+function lostDarts(ours: AnyDoc, theirs: AnyDoc | undefined): number {
+  const flat = (d: AnyDoc | undefined) => ((d as { turns?: { darts?: unknown }[] } | undefined)?.turns ?? []).flatMap((t) => (Array.isArray(t.darts) ? t.darts : [t]).map((x) => JSON.stringify(x)));
+  const [a, b] = [flat(ours), flat(theirs)];
+  let same = 0;
+  while (same < a.length && a[same] === b[same]) same++;
+  return a.length - same;
+}
 
 /** How long a subscription stays open after the last screen left it (page changes reuse it). */
 const KEEP_OPEN_MS = 60_000;
@@ -128,7 +139,7 @@ export class SupabaseStore implements Store {
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private sendTimer: ReturnType<typeof setTimeout> | null = null;
   private sendFails = 0;
-  private status: SyncStatus = { offline: false, waiting: 0 };
+  private status: SyncStatus = { offline: false, waiting: 0, lost: 0 };
   private statusListeners = new Set<() => void>();
 
   constructor(sb: SupabaseClient | Promise<SupabaseClient>, o: Options = {}) {
@@ -186,10 +197,13 @@ export class SupabaseStore implements Store {
 
   getStatus = () => this.status;
 
-  private setStatus(offline: boolean) {
+  /** The note about dropped darts was read. */
+  dismissLost = () => this.setStatus(this.status.offline, 0);
+
+  private setStatus(offline: boolean, lost = this.status.lost) {
     const waiting = this.pending.size;
-    if (offline === this.status.offline && waiting === this.status.waiting) return;
-    this.status = { offline, waiting };
+    if (offline === this.status.offline && waiting === this.status.waiting && lost === this.status.lost) return;
+    this.status = { offline, waiting, lost };
     for (const l of this.statusListeners) l();
   }
 
@@ -324,6 +338,9 @@ export class SupabaseStore implements Store {
         if (newer && newer.v !== p.v) newer.check = winner ? true : undefined;
         else this.settle(key, p.v);
         if (winner) this.takeServer(p.coll, p.doc.id, winner);
+        // Counted once, when nothing newer from here is on its way.
+        const lost = winner && !(newer && newer.v !== p.v) && p.coll === "games" ? lostDarts(p.doc, winner.data as AnyDoc) : 0;
+        if (lost > 0) this.setStatus(false, this.status.lost + lost);
         this.sendFails = 0;
         this.setStatus(false);
       } catch (e) {
@@ -431,7 +448,7 @@ export class SupabaseStore implements Store {
         this.pending.set(key, { ...p, check: !p.absent });
         this.mine.set(key, { v: p.v, until: Infinity });
       }
-      this.status = { offline: false, waiting: this.pending.size };
+      this.status = { offline: false, waiting: this.pending.size, lost: 0 };
     } catch {
       // Unreadable: nothing to send.
     }

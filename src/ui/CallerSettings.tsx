@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { callPhrase, QUALITY_LABEL, requirePhrase, voiceQuality } from "@/game/caller";
 import { callerVoices, loadCaller, saveCaller, say, speechAvailable, useCallerPrefs } from "@/lib/caller";
+import { useIsIos } from "@/lib/homescreen";
 import { Card, Segmented } from "./bits";
 
 function useVoiceCount(): number {
@@ -28,6 +29,7 @@ export function CallerSettings() {
   const count = useVoiceCount();
   const voices = count > 0 ? callerVoices() : [];
   const current = voices.find((v) => v.voiceURI === prefs.voice) ?? voices[0];
+  const ios = useIsIos();
   const [testState, setTestState] = useState<"idle" | "waiting" | "playing" | "silent">("idle");
   const test = () => {
     const de = current?.lang.startsWith("de");
@@ -79,10 +81,19 @@ export function CallerSettings() {
       </button>
       {testState === "silent" && <p className="rounded-lg bg-fill p-3 text-[14px] font-semibold leading-snug">Die Stimme ist nicht gestartet. Probier es noch einmal und prüf die Lautstärke.</p>}
       <p className="rounded-lg bg-fill p-3 text-[14px] leading-snug">
-        <b>Kein Ton?</b> Auf dem iPhone bleibt die Ansage stumm, solange die <b>Stummschaltung</b> an ist (Schalter oder Aktionstaste an der Seite, im Kontrollzentrum die Glocke). Stummschaltung aus, Lautstärke hoch, dann noch einmal „Probe hören“.
+        <b>Kein Ton?</b> {ios ? (
+          <>
+            Auf dem iPhone bleibt die Ansage stumm, solange die <b>Stummschaltung</b> an ist (Schalter oder Aktionstaste an der Seite, im Kontrollzentrum die Glocke). Stummschaltung aus, Lautstärke hoch, dann noch einmal „Probe hören“.
+          </>
+        ) : (
+          "Dreh die Medienlautstärke hoch (nicht nur den Klingelton), dann noch einmal „Probe hören“."
+        )}
       </p>
       <p className="text-[12px] leading-snug text-mut">
-        Die App nimmt automatisch die beste Stimme, die dein Handy anbietet (Siri oder Premium zuerst). Bessere Stimmen lädst du auf dem iPhone unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Englisch, z. B. „Daniel (Premium)“. Siri-Stimmen gibt Apple für Web-Apps meistens nicht frei: Dann tauchen sie hier nicht auf.
+        Die App nimmt automatisch die beste Stimme, die dein Handy anbietet.{" "}
+        {ios
+          ? "Bessere Stimmen lädst du auf dem iPhone unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Englisch, z. B. „Daniel (Premium)“. Siri-Stimmen gibt Apple für Web-Apps meistens nicht frei: Dann tauchen sie hier nicht auf."
+          : "Weitere Stimmen lädst du in den Handy-Einstellungen unter „Text-in-Sprache“ (Sprachausgabe) → Englisch."}
       </p>
     </Card>
   );

@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useApp } from "@/data/AppProvider";
 import { useDoc } from "@/data/hooks";
-import { resultLocked, startMatch } from "@/logic/evening";
+import { resultLocked, startMatch, winnerScore } from "@/logic/evening";
 import { useEvening, usePlayers, useCountedElsewhere, useSaveGame, useWatching } from "@/logic/useEvening";
 import { deviceId } from "@/lib/device";
 import { chooseEvening } from "@/lib/viewPrefs";
@@ -106,7 +106,7 @@ function Scheibe() {
           ) : (
             <>
               <div className="text-[22px] font-semibold">{view.placements ? "Turnier beendet" : "Warte auf das nächste Match …"}</div>
-              {view.placements && <Button href={`/turnier/?id=${t.id}`}>Ergebnis ansehen</Button>}
+              {view.placements && <Button href={`/turnier/?id=${t.id}&tab=ergebnis`}>Ergebnis ansehen</Button>}
             </>
           )}
           {!view.placements && (
@@ -139,7 +139,7 @@ function Scheibe() {
           if (locked) return;
           if (g.result) setHeld(g.slotId);
           const loser = g.result ? g.players.find((p) => p !== g.result!.winner)! : "";
-          void save(g, game, g.result ? { title: `Match vorbei · Scheibe ${board}`, body: `${name(g.result.winner)} schlägt ${name(loser)} ${g.result.legsA}:${g.result.legsB}. Die Scheibe ist frei.` } : undefined);
+          void save(g, game, g.result ? { title: `Match vorbei · Scheibe ${board}`, body: `${name(g.result.winner)} schlägt ${name(loser)} ${winnerScore(g)}. Die Scheibe ist frei.` } : undefined);
         }}
         next={{ label: "Nächstes Match", onClick: () => setHeld(null) }}
       />

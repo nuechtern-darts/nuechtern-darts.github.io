@@ -81,7 +81,7 @@ export function GameForm({ value, onChange }: { value: GameSetup; onChange: (v: 
           </Field>
           {mode === "atc" && (
             <Field label="Double und Triple">
-              <Segmented label="Double und Triple" value={modeOpts.atcMulti ? "multi" : "one"} options={[{ value: "one", label: "Zählen 1 Feld" }, { value: "multi", label: "Springen 2 / 3" }]} onChange={(v) => onChange({ ...value, modeOpts: { ...modeOpts, atcMulti: v === "multi" } })} />
+              <Segmented label="Double und Triple" value={modeOpts.atcMulti ? "multi" : "one"} options={[{ value: "one", label: "Zählen 1 Feld" }, { value: "multi", label: "Springen 2 / 3" }]} onChange={(v) => onChange({ ...value, modeOpts: { ...modeOpts, atcMulti: v === "multi", atcBull: true } })} />
             </Field>
           )}
           {mode === "shanghai" && (

@@ -5,7 +5,7 @@ import { Suspense, useState } from "react";
 import { useApp } from "@/data/AppProvider";
 import { useColl, useDoc } from "@/data/hooks";
 import { DEFAULT_SETTINGS } from "@/game/x01";
-import { newFreeGame, pairingChanged, resultLocked } from "@/logic/evening";
+import { newFreeGame, pairingChanged, resultLocked, winnerScore } from "@/logic/evening";
 import { useCountedElsewhere, usePlayers, useSaveGame, useWatching } from "@/logic/useEvening";
 import { Button, Segmented } from "@/ui/bits";
 import { BOT_MAX, BOT_MIN, botClass, botId } from "@/logic/bots";
@@ -119,9 +119,8 @@ function PlayGame({ id }: { id: string }) {
         }}
         onSave={(g) => {
           if (locked) return;
-          const score = g.result ? `${g.result.legsA}:${g.result.legsB}` : "";
           const loser = g.result ? g.players.find((p) => p !== g.result!.winner)! : "";
-          void save(g, game, g.result ? { title: `Match vorbei · Scheibe ${g.board ?? "–"}`, body: `${name(g.result.winner)} schlägt ${name(loser)} ${score}. Die Scheibe ist frei.` } : undefined);
+          void save(g, game, g.result ? { title: `Match vorbei · Scheibe ${g.board ?? "–"}`, body: `${name(g.result.winner)} schlägt ${name(loser)} ${winnerScore(g)}. Die Scheibe ist frei.` } : undefined);
         }}
         next={game.board && t ? { label: "Nächstes Match", onClick: () => router.push(`/scheibe/?t=${t.id}&b=${game.board}`) } : null}
       />
