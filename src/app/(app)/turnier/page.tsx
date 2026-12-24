@@ -209,9 +209,9 @@ function Groups({ t, view, players }: { t: Tournament; view: EveningView; player
                   <tr className="text-[12px] text-mut [&>th+th]:pl-2">
                     <th className="py-2 pl-4 text-left font-semibold">#</th>
                     <th className="py-2 text-left font-semibold">Spieler</th>
-                    <th className="py-2 text-right font-semibold">Spiele</th>
+                    <th className="py-2 text-right font-semibold">Sp.</th>
                     <th className="py-2 text-right font-semibold">Legs</th>
-                    <th className="py-2 pr-4 text-right font-semibold">Punkte</th>
+                    <th className="py-2 pr-4 text-right font-semibold">Pkt</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -383,7 +383,7 @@ function Placements({ view, players, rule }: { view: EveningView; players: Map<s
               <span className="num w-6 font-bold text-mut">{place}.</span>
               <Badge player={players.get(pid)} />
               <span className="flex-1 font-semibold">{players.get(pid)?.name ?? "?"}</span>
-              {rule && <span className="num text-[14px] text-mut">+{seasonPoints(place, rule)} {seasonPoints(place, rule) === 1 ? "Punkt" : "Punkte"}</span>}
+              {rule && <span className="num text-[14px] text-mut">+{seasonPoints(place, rule)} Pkt</span>}
             </Row>
           </div>
         ))}
