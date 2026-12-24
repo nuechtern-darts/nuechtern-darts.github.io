@@ -25,6 +25,8 @@ export type Understood = {
   boards: number | null;
   /** Match lengths by stage; "ko" stands for the whole knockout. Keys as in stageKey(). */
   lengths: Record<string, Partial<StageLength>>;
+  /** Stages that should simply be longer than the rest ("Finale länger"). */
+  longer: string[];
 };
 
 export type Assumed = "groups" | "games" | "ko";
@@ -66,9 +68,15 @@ function distance(a: string, b: string, max: number): number {
   return d[a.length][b.length];
 }
 
-/** Only longer words are corrected: short ones are too easily a different word. */
+/** Short words that are corrected too, and real words that look like them. */
+const SHORT_WORDS = ["gruppe", "gruppen", "finale"];
+const NOT_TYPOS = new Set(["truppe", "truppen", "final", "finals", "filiale"]);
+
+/** Mostly longer words are corrected: short ones are too easily a different word. */
 function fixTypo(word: string): string {
-  if (word.length < 7 || WORD_SET.has(word)) return word;
+  // "Zweiter" is no typo of "weiter".
+  if (WORD_SET.has(word) || NOT_TYPOS.has(word) || ORDINALS.some(([re]) => re.test(word))) return word;
+  if (word.length < 7) return (word.length >= 5 && SHORT_WORDS.find((w) => distance(word, w, 1) <= 1)) || word;
   const max = word.length >= 10 ? 2 : 1;
   let best: string | null = null;
   let bestD = max + 1;
@@ -87,7 +95,7 @@ export function normalise(text: string): string {
   t = t.replace(/(^|[^a-zäöüß])k\s?\.?\s?-?\s?o(\.|(?![a-zäöüß]))/g, "$1ko ").replace(/knock-?\s?out/g, "ko").replace(/\bko(phase|runde|spiele?|baum|system)/g, "ko $1");
   t = t.replace(/(\d)\s?x\b/g, "$1 mal").replace(/(\d)\s?(st|er)-?(?=grupp)/g, "$1er ").replace(/(\d)[- ]?er\b/g, "$1er");
   t = t.replace(/\b1\s?\/\s?8\b|\bachtel(?!finale)/g, "achtelfinale ").replace(/\b1\s?\/\s?4\b|\bviertel(?!final)/g, "viertelfinale ").replace(/\b1\s?\/\s?2\b/g, "halbfinale ");
-  t = t.replace(/finale\s+finale/g, "finale").replace(/play\s?-?\s?ins?\b/g, "playin").replace(/play\s?-?\s?offs?\b/g, "ko").replace(/best\s?-?of\s?-?/g, "best of ").replace(/first\s?-?to\s?-?/g, "first to ").replace(/\bbo\s?(\d)/g, "best of $1").replace(/\bft\s?(\d)/g, "first to $1");
+  t = t.replace(/finale\s+finale/g, "finale").replace(/play\s?-?\s?ins?\b/g, "playin").replace(/play\s?-?\s?offs?\b/g, "ko").replace(/best\s?-?of\s?-?/g, "best of ").replace(/first\s?-?to\s?-?/g, "first to ").replace(/\b(?:zuerst|als erste[rs]?) (\S+) (?=legs?\b|sets?\b|sätze\b)/g, "first to $1 ").replace(/\bbo\s?(\d)/g, "best of $1").replace(/\bft\s?(\d)/g, "first to $1");
   t = t.replace(/(?<!\p{L})(zweier|dreier|vierer|fünfer|sechser|achter)(?=-?\s?grupp)/gu, (w) => ({ zweier: "2er ", dreier: "3er ", vierer: "4er ", fünfer: "5er ", sechser: "6er ", achter: "8er " })[w]!);
   t = t.replace(/[-/]/g, " ").replace(/([.,])(?=\D)/g, " $1 ");
   const words = t.split(/\s+/).filter(Boolean).map((raw) => {
@@ -137,6 +145,8 @@ export function understand(text: string, count: number): Understood {
   const cannot = cannotDo(t);
   const length = readLengths(t);
   t = length.rest;
+  const longer = readLonger(t);
+  t = longer.rest;
   const game = readGame(t);
   t = game.rest;
 
@@ -151,12 +161,19 @@ export function understand(text: string, count: number): Understood {
   // --- match for 3rd place (its "platz 3" must not be read as anything else) ---
   const thirdRe = /(?:klein\S* finale|\bbronze\w*|(?:spiel|match|finale|partie|duell|spielen|gespielt)\s(?:wird )?um (?:den |die )?(?:platz 3|3\.? platz)|platz 3 (?:wird |soll )?(?:auch )?(?:ausgespielt|ausspielen))/;
   const thirdAt = thirdRe.exec(t);
-  const third = !!thirdAt && !/(kein|keine|keinen|ohne|nicht)\s(?:\S+\s)?$/.test(t.slice(0, thirdAt.index));
+  const third0 = !!thirdAt && !/(kein|keine|keinen|ohne|nicht)\s(?:\S+\s)?$/.test(t.slice(0, thirdAt.index));
+  // "Finale Erster gegen Zweiter und Dritter gegen Vierter"
+  const thirdPair = !thirdAt && /(?:1\.|erste[rn]?) gegen (?:den |der )?2\./.test(t) && /3\. gegen (?:den |der )?4\./.test(t);
   if (thirdAt) t = t.replace(thirdRe, " ");
+  if (thirdPair) t = t.replace(/(?:der |den )?3\. gegen (?:den |der )?4\./, " ");
+
+  const third = third0 || thirdPair;
 
   // --- group sizes, and with them the number of players ---
   const perGroup = firstNumber(t, [`\\b${NUM}er gruppen?`, `\\b${NUM} (?:spieler\\w*|leuten?|personen) (?:pro|je|in jeder|in 1|jeder) gruppe`, `gruppen? (?:mit|zu|von|a|à)(?: je| jeweils)? ${NUM}\\b(?! gruppen)`]);
   const namedGroups = firstNumber(t, [`\\b${NUM} (?:(?:gleich|gleichgroße|große|großen|kleine|kleinen|einzige|einzigen|gemeinsame|gemeinsamen|verschiedene|verschiedenen|\\d+er) ){0,2}gruppen?\\b(?! (?:kommen|sind weiter))`]);
+  const groupNumbers = [...new Set([...t.matchAll(/\b(\d+) (?:[a-zäöüß]+ )?gruppen\b(?! (?:kommen|sind weiter))/g)].map((m) => Number(m[1])).concat(/\balle (?:[a-zäöüß]+ ){0,2}?in 1 (?:[a-zäöüß]+ )?gruppe\b/.test(t) ? [1] : []))];
+  if (groupNumbers.length > 1) cannot.push(`Im Text stehen verschiedene Zahlen für die Gruppen (${groupNumbers.sort((a, b) => a - b).join(" und ")}). Ich nehme ${namedGroups === 1 ? "eine" : namedGroups}.`);
   const players = headcount !== null && headcount >= 2 ? headcount : perGroup && namedGroups ? perGroup * namedGroups : null;
   const n = players ?? (count >= 2 ? count : 8);
 
@@ -224,11 +241,13 @@ export function understand(text: string, count: number): Understood {
     `\\bbesten ${NUM} (?:[a-zäöüß]+ )?(?:pro|je|jeder|aus jeder|von jeder|in jeder|der|aus) (?:beiden |der )?gruppen?`,
     `\\b(?:pro|je|aus jeder|von jeder|jeder) gruppe (?:[a-zäöüß]+ ){0,3}?(?:besten )?${NUM}\\b(?! (?:spiele|matches|spieler))`,
     `\\bbesten ${NUM}\\b`,
-    `\\b${NUM} (?:[a-zäöüß]+ )?(?:kommen|ziehen|gehen|schaffen|qualifizieren)\\b`,
+    `\\b${NUM} (?:[a-zäöüß]+ )?(?:kommen|kommt|ziehen|gehen|schaffen|qualifizieren)\\b`,
+    `\\b${NUM} (?:(?!gruppen?\\b)[a-zäöüß]+ )?weiter\\b`,
     `\\bes (?:kommen|ziehen|gehen) ${NUM}\\b`,
   ]);
   if (upTo !== null) advance = upTo;
   if (advance === null && /\bg2\.|erste[rn]? und (?:der |die )?2\.|1\. und 2\./.test(forAdvance)) advance = 2;
+  if (advance === null && /(?:\b1\.|\berster?) (?:(?:jeder|pro|aus jeder|der) gruppe )?(?:kommt |ist |geht )?weiter/.test(forAdvance)) advance = 1;
   if (advance === null && /gruppensieger|gruppenerste|(?:nur )?(?:der|die) (?:erste|beste) (?:jeder|pro|aus jeder|der) gruppe|gruppengewinner/.test(t)) advance = 1;
 
   // --- putting it together ---
@@ -257,7 +276,11 @@ export function understand(text: string, count: number): Understood {
     else if (/(?:erste\S*|1\.|sieger|platz 1)(?: [a-zäöüß]+){0,5} (?:direkt|gleich|sofort|ist|steht|wartet)(?: [a-zäöüß]+){0,2}? finale/.test(t) && /halbfinal/.test(t)) ko = 3;
     else if (extra > 0) ko = groups * (wildRank - 1) + extra;
     // "Die ersten 7 direkt, 8 gegen 9 um den letzten Platz": the decision match comes on top.
-    else if (advance !== null) ko = groups > 1 ? groups * advance : advance;
+    // "2 Gruppen, 4 weiter" with eight players: that must be the number for all groups together.
+    else if (advance !== null) {
+      const each = groups > 1 && !(groups * advance >= n && advance < n && advance % groups === 0 && (named === null || named <= advance) && !/\b(?:je|jeweils|pro|jeder)\b (?:gruppe|\d+)/.test(t));
+      ko = each ? groups * advance : advance;
+    }
     // "Viertelfinale" with seven players: everyone is in, one has a bye. "Finale" next to "K.-o." is just its last round.
     else if (named !== null && !(named === 2 && mentionsKo)) ko = Math.min(named, n);
     if (ko > 0 && advance !== null && total === null && playIns > 0) {
@@ -292,7 +315,8 @@ export function understand(text: string, count: number): Understood {
   return done({ groups, games: perPlayer, meets: twice ? 2 : 1, ko, playIns, ...(pairs.length > 0 ? { pairs } : {}), third });
 
   function done(plan: Plan): Understood {
-    return { plan, players, assumed, cannot, empty, settings: game.settings, mode: game.mode, boards: game.boards, lengths: length.lengths };
+    if (plan.third && plan.groups > 0 && plan.ko < 4) cannot.push("Ein Spiel um Platz 3 gibt es nur mit Halbfinale. Ohne Halbfinale zählt für Platz 3 die Tabelle.");
+    return { plan, players, assumed, cannot, empty, settings: game.settings, mode: game.mode, boards: game.boards, lengths: length.lengths, longer: longer.stages };
   }
 }
 
@@ -314,6 +338,7 @@ function cannotDo(t: string): string[] {
   if (/schweizer|swiss/.test(t)) out.push("Das Schweizer System kann die App noch nicht. Die Gegner stehen von Anfang an fest.");
   if (/\bteams?\b|mannschaft|\b2 gegen 2\b|\bpaare\b|\b2er teams?\b/.test(t)) out.push("Teams kann die App noch nicht, es spielt immer einer gegen einen.");
   if (/handicap|vorsprung/.test(t)) out.push("Einen Vorsprung (Handicap) kann die App noch nicht.");
+  if (/getrennt|auseinander|nicht (?:in 1|in die gleiche|in die selbe|in dieselbe|in der gleichen|in derselben|zusammen in) ?(?:1 |die )?gruppe/.test(t)) out.push("Wer in welche Gruppe kommt, lässt sich nicht festlegen. Das macht die Auslosung.");
   if (/minuten|zeitlimit|\bstunden?\b/.test(t)) out.push("Eine Zeitvorgabe kann die App noch nicht.");
   return out;
 }
@@ -371,18 +396,19 @@ function stagesIn(part: string): string[] {
  * "Gruppenspiele best of 3, Finale best of 7": each length belongs to the
  * stage named right after it ("best of 3 in der Gruppe"), else to the ones
  * named before it in the same part of the sentence, else to all matches.
+ * "Finale 5 Legs" without anything else means best of 5.
  */
 function readLengths(t: string): { lengths: Record<string, Partial<StageLength>>; rest: string } {
-  const re = /(?:(best of|first to) (\d+)(?: (gewinn)?(legs?|sets?|sätze|satz))?|(?:auf |über )?(\d+) (gewinn|gewonnene |gewonnenen )(legs?|sets?|sätzen?|satz|leg)|auf (\d+) (legs?|sets?|sätze))/g;
+  const re = /(?:(best of|first to) (\d+)(?: (gewinn)?(legs?|sets?|sätze|satz))?|(?:auf |über )?(\d+) (gewinn|gewonnene |gewonnenen )(legs?|sets?|sätzen?|satz|leg)|auf (\d+) (legs?|sets?|sätze)|(?<!\S)(\d+) (legs?|sets?|sätzen?|satz)(?!\S)(?! (?:differenz|unterschied|vorsprung|abstand|mehr)))/g;
   const lengths: Record<string, Partial<StageLength>> = {};
   let from = 0;
   let rest = "";
   for (const m of t.matchAll(re)) {
-    const num = Number(m[2] ?? m[5] ?? m[8]);
-    const unit = m[4] ?? m[7] ?? m[9] ?? "legs";
-    const win = m[1] === "best of" ? Math.floor(num / 2) + 1 : num;
+    const num = Number(m[2] ?? m[5] ?? m[8] ?? m[10]);
+    const unit = m[4] ?? m[7] ?? m[9] ?? m[11] ?? "legs";
+    const win = m[1] === "best of" || m[10] !== undefined ? Math.floor(num / 2) + 1 : num;
     const sets = /^s/.test(unit);
-    const len: Partial<StageLength> = sets ? { setsToWin: Math.min(4, Math.max(2, win)) } : { legsToWin: Math.min(6, Math.max(1, win)) };
+    const len: Partial<StageLength> = sets ? { setsToWin: m[10] === "1" ? 0 : Math.min(4, Math.max(2, win)) } : { legsToWin: Math.min(6, Math.max(1, win)) };
     const before = t.slice(from, m.index);
     let end = m.index + m[0].length;
     const after = /^ (?:(?:in|im|ab|bei|beim|während|für) (?:[a-zäöüß]+ ){0,2}?(?:gruppen?\S*|vorrunde|ko|achtelfinal\S*|viertelfinal\S*|halbfinal\S*|finale?|endspiel)(?=\s)(?: und (?:im |in der )?(?:finale?|halbfinal\S*|ko)(?=\s))?)/.exec(t.slice(end));
@@ -406,10 +432,33 @@ function readLengths(t: string): { lengths: Record<string, Partial<StageLength>>
   return { lengths, rest: ` ${rest.replace(/\s+/g, " ").trim()} ` };
 }
 
+/** "Finale länger", "ab dem Halbfinale mehr Legs", "ein längeres Finale". */
+function readLonger(t: string): { stages: string[]; rest: string } {
+  const stages = new Set<string>();
+  const stage = "(?:finale?|endspiel|halbfinal\\S*|viertelfinal\\S*|achtelfinal\\S*|ko)";
+  const rest = t
+    .replace(new RegExp(`(?:ab (?:dem |den |der )?)?${stage}(?: und (?:im |das |die )?${stage})?(?: (?:ist|sind|wird|soll|sollen|darf|etwas|1 bisschen|dann|auch|noch|geht|dauert|über|auf|ruhig|bitte|gerne|die|das|spiele?)){0,4} (?:länger\\S*|mehr (?:legs|sets|sätze)|größer)(?! ${stage})(?: (?:sein|werden|gehen|dauern))?`, "g"), (w) => {
+      for (const k of stagesIn(` ${w} `)) stages.add(k);
+      return w.replace(/ (?:länger\S*|mehr (?:legs|sets|sätze)|größer).*$/, "").replace(/^ab (?:dem |den |der )?/, "ab ");
+    })
+    .replace(new RegExp(`längere\\S* (${stage})`, "g"), (_, w: string) => {
+      for (const k of stagesIn(` ${w} `)) stages.add(k);
+      return w;
+    });
+  return { stages: [...stages], rest };
+}
+
 /** Match length for every stage of the finished structure, or null if the text named none for single stages. */
 export function lengthsFor(u: Understood, stages: string[], base: StageLength): Record<string, StageLength> | null {
   const named = Object.keys(u.lengths).filter((k) => k !== "all");
-  if (named.length === 0) return null;
+  if (named.length === 0 && u.longer.length === 0) return null;
   const first: StageLength = { ...base, ...u.lengths.all };
-  return Object.fromEntries(stages.map((key) => [key, { ...first, ...(key !== "group" && key !== "playin" ? u.lengths.ko : {}), ...u.lengths[key] }]));
+  return Object.fromEntries(
+    stages.map((key) => {
+      const knockout = key !== "group" && key !== "playin";
+      const len = { ...first, ...(knockout ? u.lengths.ko : {}), ...u.lengths[key] };
+      if (u.lengths[key] || !(u.longer.includes(key) || (knockout && u.longer.includes("ko")))) return [key, len];
+      return [key, len.setsToWin > 0 ? { ...len, setsToWin: Math.min(4, len.setsToWin + 1) } : { ...len, legsToWin: Math.min(6, len.legsToWin + 1) }];
+    }),
+  );
 }

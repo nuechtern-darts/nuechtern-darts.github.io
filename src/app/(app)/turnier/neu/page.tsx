@@ -5,8 +5,8 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { useApp } from "@/data/AppProvider";
 import { useColl } from "@/data/hooks";
 import type { StageLength, Tournament } from "@/data/types";
-import { DEFAULT_SETTINGS, type X01Settings } from "@/game/x01";
-import { createTournament, describeGame, stagesOf } from "@/logic/evening";
+import { bestOfLegs, DEFAULT_SETTINGS, type X01Settings } from "@/game/x01";
+import { createTournament, describeGame, lengthText, stagesOf } from "@/logic/evening";
 import { byStrength, canBalance, MIN_MATCHES, strengths } from "@/logic/strength";
 import { lengthsFor, understand } from "@/tournament/describe";
 import { buildPlan, type Plan } from "@/tournament/plan";
@@ -19,6 +19,8 @@ import { eveningName, inSeason as inSeasonOf, seasonSettled } from "@/tournament
 import { chooseEvening } from "@/lib/viewPrefs";
 import { PageHeader, Shell } from "@/ui/Shell";
 import { TournamentInfo } from "@/ui/TournamentPreview";
+
+const DEFAULT_BOARDS = 2;
 
 export default function NeuesTurnier() {
   const { store, meId } = useApp();
@@ -38,7 +40,7 @@ export default function NeuesTurnier() {
   const [format, setFormat] = useState<Tournament["format"]>("ko");
   const [groups, setGroups] = useState(2);
   const [advance, setAdvance] = useState(2);
-  const [boards, setBoards] = useState(2);
+  const [boards, setBoards] = useState(DEFAULT_BOARDS);
   const [inSeason, setInSeason] = useState(true);
   const [balanceWish, setBalance] = useState(true);
   // Own set-up from a description; adjustments by hand win until the text changes.
@@ -106,21 +108,24 @@ export default function NeuesTurnier() {
     const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
     setText(next);
     setAdjust({});
-    if (now.boards !== null && now.boards !== was.boards) setBoards(now.boards);
+    if (now.boards !== was.boards) setBoards(now.boards ?? DEFAULT_BOARDS);
     if (!same([was.mode, was.settings, was.lengths.all], [now.mode, now.settings, now.lengths.all]))
       setSetup((s) => {
-        const mode = now.mode ?? s.mode;
-        const merged = { ...s.settings, ...now.settings, ...now.lengths.all };
+        // What only the old text said must not stay behind.
+        const gone = Object.keys({ ...was.settings, ...was.lengths.all }) as (keyof X01Settings)[];
+        const before = { ...s.settings, ...Object.fromEntries(gone.map((k) => [k, DEFAULT_SETTINGS[k]])) };
+        const mode = now.mode ?? (was.mode !== null ? "x01" : s.mode);
+        const merged = { ...before, ...now.settings, ...now.lengths.all };
         return { ...s, mode, settings: mode === "x01" ? merged : { ...merged, setsToWin: 0 } };
       });
-    if (!same(was.lengths, now.lengths)) {
+    if (!same([was.lengths, was.longer], [now.lengths, now.longer])) {
       setStageLength({});
       setPerStage(null);
     }
   };
   const gameInText = understood.mode !== null || Object.keys(understood.settings).length > 0 || !!understood.lengths.all;
-  // Only the rounds that differ from the match length below.
-  const longer = textLengths ? preview.stages.filter((s) => lengthText(lengthOf(s.key)) !== lengthText(settings)) : [];
+  // The rounds that differ from the match length below, and those the text names.
+  const longer = textLengths ? preview.stages.filter((s) => s.key in understood.lengths || lengthText(lengthOf(s.key)) !== lengthText(settings)) : [];
   const alsoRead = [
     ...(gameInText ? [`Gespielt wird ${describeGame({ mode: setup.mode, settings })}.`] : []),
     ...(longer.length > 0 ? [`${longer.map((s) => `${s.label} ${lengthText(lengthOf(s.key))}`).join(", ")}.`] : []),
@@ -262,7 +267,7 @@ export default function NeuesTurnier() {
                         <select aria-label={`${st.label}: Legs`} value={len.legsToWin} onChange={(e) => set({ legsToWin: Number(e.target.value) })} className="min-h-[40px] rounded-md bg-fill px-2 text-[15px]">
                           {[1, 2, 3, 4, 5, 6].map((n) => (
                             <option key={n} value={n}>
-                              {len.setsToWin > 0 ? `Set: Bo${n * 2 - 1} Legs` : `Best of ${n * 2 - 1} Legs`}
+                              {len.setsToWin > 0 ? `Set: ${bestOfLegs(n)}` : bestOfLegs(n)}
                             </option>
                           ))}
                         </select>
@@ -291,9 +296,4 @@ export default function NeuesTurnier() {
       </div>
     </Shell>
   );
-}
-
-/** "Bo5", or "Bo3 Sets". */
-function lengthText(l: StageLength): string {
-  return l.setsToWin > 0 ? `Bo${l.setsToWin * 2 - 1} Sets` : `Bo${l.legsToWin * 2 - 1}`;
 }

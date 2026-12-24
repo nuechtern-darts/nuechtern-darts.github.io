@@ -214,6 +214,11 @@ export function describeGame(g: { mode?: GameMode; settings: X01Settings }): str
   return isX01(g) ? describeSettings(g.settings) : `${MODE_LABEL[g.mode!]} · ${bestOfLegs(g.settings.legsToWin)}`;
 }
 
+/** Match length in words: "1 Leg", "Best of 5 Legs" or "Best of 3 Sets". */
+export function lengthText(l: StageLength): string {
+  return l.setsToWin > 0 ? `Best of ${l.setsToWin * 2 - 1} Sets` : bestOfLegs(l.legsToWin);
+}
+
 /** Is this an X01 game (the only kind with averages, checkouts and so on)? */
 export function isX01(g: { mode?: GameMode }): boolean {
   return !g.mode || g.mode === "x01";
