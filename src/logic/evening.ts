@@ -214,6 +214,12 @@ export function describeGame(g: { mode?: GameMode; settings: X01Settings }): str
   return isX01(g) ? describeSettings(g.settings) : `${MODE_LABEL[g.mode!]} · ${bestOfLegs(g.settings.legsToWin)}`;
 }
 
+/** The result as it is read out, the winner first: "3:1". */
+export function winnerScore(g: Game): string {
+  const { legsA, legsB, winner } = g.result!;
+  return winner === g.players[0] ? `${legsA}:${legsB}` : `${legsB}:${legsA}`;
+}
+
 /** Match length in words: "1 Leg", "Best of 5 Legs" or "Best of 3 Sets". */
 export function lengthText(l: StageLength): string {
   return l.setsToWin > 0 ? `Best of ${l.setsToWin * 2 - 1} Sets` : bestOfLegs(l.legsToWin);

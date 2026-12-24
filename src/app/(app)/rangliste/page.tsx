@@ -401,7 +401,7 @@ function Stats({ data, players }: { data: SeasonData; players: ReturnType<typeof
                   <td className="w-full max-w-0 truncate py-2.5 pl-3 font-semibold">{name(id)}</td>
                   <td className="py-2.5 pl-2 text-right font-bold">{fmtAvg(average(s))}</td>
                   <td className="py-2.5 pl-2 text-right">{s.t180}</td>
-                  <td className="py-2.5 pl-2 text-right">{s.t140}</td>
+                  <td className="py-2.5 pl-2 text-right">{s.t140 + s.t180}</td>
                   <td className="py-2.5 pl-2 text-right">{s.highestFinish || "–"}</td>
                   <td className="whitespace-nowrap py-2.5 pl-2 pr-3 text-right">{fmtPct(checkoutRate(s))}</td>
                 </tr>

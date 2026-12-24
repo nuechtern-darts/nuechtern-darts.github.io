@@ -103,7 +103,7 @@ function Detail({ id }: { id: string }) {
   const manage = useMayManage(t);
   const hasGroups = t?.format !== "ko";
   const hasKo = t?.format !== "round_robin";
-  const [tab, setTab] = useState<"groups" | "ko" | "result">("groups");
+  const [tab, setTab] = useState<"groups" | "ko" | "result" | null>(useSearchParams().get("tab") === "ergebnis" ? "result" : null);
 
   if (t === undefined || (t && !view)) return <Shell><div className="late p-6 text-mut">Lädt …</div></Shell>;
   if (!t || !view) return <Shell><PageHeader title="Turnier" /><div className="safe-x text-mut">Nicht gefunden.</div></Shell>;
@@ -113,7 +113,7 @@ function Detail({ id }: { id: string }) {
     ...(hasKo ? [{ value: "ko" as const, label: "Turnierbaum" }] : []),
     ...(view.placements ? [{ value: "result" as const, label: "Ergebnis" }] : []),
   ];
-  const current = options.some((o) => o.value === tab) ? tab : options[0].value;
+  const current = options.find((o) => o.value === tab)?.value ?? (t.status === "finished" && view.placements ? "result" : options[0].value);
 
   return (
     <Shell>

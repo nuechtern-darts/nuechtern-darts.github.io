@@ -25,7 +25,11 @@ export function seasonSettled(season: { id: string; closed?: boolean }, tourname
 
 /** Name for the next evening. An evening that was cancelled or left out may already have the number: then "Abend 3 (2)". */
 export function eveningName(no: number, taken: string[]): string {
-  const base = `Abend ${no}`;
+  return freeName(`Abend ${no}`, taken);
+}
+
+/** The name itself, or with a number behind it if it is taken: "Weihnachtsturnier (2)". */
+export function freeName(base: string, taken: string[]): string {
   if (!taken.includes(base)) return base;
   for (let n = 2; ; n++) if (!taken.includes(`${base} (${n})`)) return `${base} (${n})`;
 }

@@ -18,6 +18,8 @@ export const DRILLS = ["bobs27", "score99", "nine"] as const;
 export type ModeOptions = {
   /** Around the Clock: a double moves two fields on, a triple three. */
   atcMulti?: boolean;
+  /** With `atcMulti`: nobody jumps over the Bull at the end (always set since 24.12.2026; older games keep their result). */
+  atcBull?: boolean;
   /** Shanghai: number of rounds (fields 1 to n). */
   shanghaiRounds?: number;
   /** Around the Clock on the doubles only (training). */
@@ -161,7 +163,9 @@ function atcDart(s: AtcLeg, p: number, d: Dart, opts: ModeOptions): AtcLeg {
   if (opts.atcDoubles && d.multiplier !== 2) return s;
   const step = opts.atcMulti && !opts.atcDoubles && target !== 25 ? d.multiplier : 1;
   const progress = [...s.progress];
-  progress[p] = Math.min(ATC_TARGETS.length, progress[p] + step);
+  // The Bull is the last target and has to be hit itself.
+  const end = opts.atcBull && target !== 25 ? ATC_TARGETS.length - 1 : ATC_TARGETS.length;
+  progress[p] = Math.min(end, progress[p] + step);
   return { ...s, progress };
 }
 

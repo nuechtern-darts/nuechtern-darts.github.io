@@ -47,6 +47,10 @@ describe("around the clock", () => {
   it("moves on with each hit, with multi option a triple counts three", () => {
     let m = playMode("atc", {}, 1, 1, [T("1", "2", "T3")]);
     expect(m.leg.kind === "atc" && m.leg.progress[0]).toBe(3);
+    const jump = [T("T1", "T4", "T7"), T("T10", "T13", "T16"), T("T19")];
+    expect(playMode("atc", { atcMulti: true, atcBull: true }, 1, 1, jump).winner).toBeNull();
+    expect(playMode("atc", { atcMulti: true, atcBull: true }, 1, 1, [...jump.slice(0, 2), T("T19", "25")]).winner).toBe(0);
+    expect(playMode("atc", { atcMulti: true }, 1, 1, jump).winner).toBe(0);
     m = playMode("atc", { atcMulti: true }, 1, 1, [T("1", "T2", "5")]);
     expect(m.leg.kind === "atc" && m.leg.progress[0]).toBe(5);
   });

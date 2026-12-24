@@ -34,7 +34,7 @@ export default function Start() {
         {tournaments === undefined ? null : current ? (
           <>
             {running.length > 1 && <EveningSwitch running={running} current={current} />}
-            <Running key={current.id} t={current} />
+            <Running key={current.id} t={current} others={running.filter((t) => t.id !== current.id)} />
           </>
         ) : <Idle last={last} />}
       </div>
@@ -76,11 +76,17 @@ function Idle({ last }: { last: Tournament | null }) {
 /** A part of the results board that becomes its own card in landscape. */
 const WIDE_CARD = "wide:overflow-hidden wide:rounded-[10px] wide:bg-card";
 
-function Running({ t }: { t: Tournament }) {
+function Running({ t, others }: { t: Tournament; /** Other tournaments going on at the same time, maybe on the same boards. */ others: Tournament[] }) {
   const { store } = useApp();
   const router = useRouter();
   const players = usePlayers();
   const { view } = useEvening(t);
+  const games = useColl("games");
+  /** Boards on which another tournament is playing right now: board -> its name. */
+  const taken = useMemo(() => {
+    const names = new Map(others.map((o) => [o.id, o.name]));
+    return new Map((games ?? []).filter((g) => g.board && !g.result && g.tournamentId && names.has(g.tournamentId)).map((g) => [g.board!, names.get(g.tournamentId!)!]));
+  }, [games, others]);
   const best = useMemo(() => {
     if (!view) return null;
     let top: { finish: number; player: string; label: string } | null = null;
@@ -115,12 +121,15 @@ function Running({ t }: { t: Tournament }) {
             m ? (
               <div key={b} className="up flex min-w-0 items-center gap-3 rounded-[10px] bg-card p-3">
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wide text-mut">Scheibe {b} ist frei · {m.label}</div>
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-mut">
+                    {taken.has(b) ? <span className="text-hi">Auf Scheibe {b} läuft gerade „{taken.get(b)}“</span> : `Scheibe ${b} ist frei`} · {m.label}
+                  </div>
                   <div className="break-words text-[18px] font-extrabold uppercase leading-tight">
                     {name(m.playerA)} <span className="text-mut">v</span> {name(m.playerB)}
                   </div>
                 </div>
                 <Button
+                  kind={taken.has(b) ? "plain" : "primary"}
                   className="!min-h-[44px] shrink-0 !px-4 !text-[15px] uppercase"
                   onClick={async () => {
                     const g = await startMatch(store, t, m, b, deviceId());

@@ -6,7 +6,7 @@
  */
 import { fieldCentre, makeScore, scoreAt, type Score } from "@/vision/board";
 import { suggestCheckout } from "./checkout";
-import { addDart, playMatch, type MatchState, type OutMode, type Turn, type X01Settings } from "./x01";
+import { addDart, dartsCounted, playMatch, type MatchState, type OutMode, type Turn, type X01Settings } from "./x01";
 
 /** Spread (standard deviation in mm) for a 3-dart average. Measured with simulateAverage. */
 const SPREAD_TABLE: [number, number][] = [
@@ -94,7 +94,7 @@ export function simulateAverage(spread: number, legs = 200, rand: () => number =
   let darts = 0;
   for (const leg of state.legs) for (const t of leg.turns) {
     points += t.scored;
-    darts += t.dartsThrown;
+    darts += dartsCounted(t);
   }
   return darts ? (points / darts) * 3 : 0;
 }

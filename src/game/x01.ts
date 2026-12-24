@@ -189,6 +189,11 @@ export function playMatch(settings: X01Settings, players: number, turns: Turn[],
   return { settings, players, legs, sets, legsInSet, legsTotal, remaining, current, currentDarts, winner, opened };
 }
 
+/** Darts a finished turn counts for averages and best legs. A bust uses up the whole visit, however many darts were thrown. */
+export function dartsCounted(t: TurnResult): number {
+  return t.bust ? 3 : t.dartsThrown;
+}
+
 /** The match as this finished turn left it, before the next one: what stays on the screen for a moment. */
 export function turnEnd(m: MatchState, t: TurnResult): MatchState {
   const leg = m.legs.find((l) => l.turns.includes(t));

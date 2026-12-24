@@ -10,6 +10,8 @@
  */
 import { useSyncExternalStore } from "react";
 
+const never = () => () => {};
+
 export type HomeWay =
   /** Safari from iOS 26: sharing is behind the "…" next to the address. */
   | "safari-more"
@@ -36,6 +38,15 @@ export function isIos(ua = navigator.userAgent, touchPoints = navigator.maxTouch
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1);
 }
 
+/** For hints that only fit one kind of phone. */
+export function useIsIos(): boolean {
+  return useSyncExternalStore(
+    never,
+    () => isIos(),
+    () => false,
+  );
+}
+
 /** Which way leads to the home screen in this browser. */
 export function homeWayFor(ua: string, touchPoints: number): HomeWay {
   if (/Android/.test(ua)) return /; wv\)|Instagram|FBAN|FBAV/.test(ua) ? "android-app" : "android";
@@ -47,8 +58,6 @@ export function homeWayFor(ua: string, touchPoints: number): HomeWay {
   if (!/iPhone|iPod/.test(ua)) return "ipad";
   return Number(version[1]) >= 26 ? "safari-more" : "safari";
 }
-
-const never = () => () => {};
 
 /** Server render: none, so nothing flashes. */
 export function useHomeWay(): HomeWay {

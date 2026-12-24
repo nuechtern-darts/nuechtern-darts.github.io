@@ -163,12 +163,12 @@ describe("SupabaseStore", () => {
     await store.put("games", game(2)); // does not fail
     await store.put("games", game(3));
     expect(store.peek("games")!.docs[0].turns).toHaveLength(3);
-    expect(store.getStatus()).toEqual({ offline: true, waiting: 1 });
+    expect(store.getStatus()).toEqual({ offline: true, waiting: 1, lost: 0 });
     f.net.down = false;
     store.resume();
     await tick(40);
     expect((f.rows.get("games:g1")!.data.turns as unknown[]).length).toBe(3);
-    expect(store.getStatus()).toEqual({ offline: false, waiting: 0 });
+    expect(store.getStatus()).toEqual({ offline: false, waiting: 0, lost: 0 });
   });
 
   it("sends unsent darts after the app was closed", async () => {
@@ -202,6 +202,26 @@ describe("SupabaseStore", () => {
     await tick(40);
     expect((f.rows.get("games:g1")!.data.turns as unknown[]).length).toBe(7);
     expect(store.peek("games")!.docs[0].turns).toHaveLength(7);
+    expect(store.getStatus().lost).toBe(0); // the other phone has all of ours
+  });
+
+  it("tells how many darts were dropped for another phone's", async () => {
+    const f = fakeClient();
+    const store = new SupabaseStore(f.client);
+    store.setAccount("u1");
+    store.watch("games", () => {});
+    await tick();
+    const darts = (...segments: number[]) => ({ kind: "darts", darts: segments.map((segment) => ({ segment })) });
+    const turns = (...t: unknown[]) => ({ ...game(0), turns: t }) as unknown as Game;
+    f.net.down = true;
+    await store.put("games", { ...turns(darts(20, 20, 20), darts(5, 1)), scorer: "me" });
+    f.server({ ...turns(darts(20, 20, 20), darts(19)), scorer: "other", updatedAt: Date.now() - 1000 }, false);
+    f.net.down = false;
+    store.resume();
+    await tick(40);
+    expect(store.getStatus().lost).toBe(2);
+    store.dismissLost();
+    expect(store.getStatus().lost).toBe(0);
   });
 
   it("goes back to the server's version when a change is refused", async () => {

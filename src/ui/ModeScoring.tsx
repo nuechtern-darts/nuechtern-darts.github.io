@@ -500,7 +500,7 @@ function ModeResult({ state, game, name, next, onBack, fixing, ask, onUndo }: { 
         <table className="num w-full text-[14px] side:text-[15px]">
           <thead>
             <tr className="text-[12px] text-mut">
-              <th className="px-3 py-2 text-left font-semibold">{MODE_LABEL[state.mode]}</th>
+              <th className="px-3 py-2 text-left font-semibold">{game.modeOpts?.atcDoubles ? "Doppel-Runde" : MODE_LABEL[state.mode]}</th>
               {game.players.map((_, i) => (
                 <th key={i} className="px-3 py-2 text-right font-semibold">
                   {name(i)}

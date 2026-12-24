@@ -4,7 +4,7 @@
  * leg. Corrections of a visit simply change the result of the fold.
  */
 import { checkoutLabel, type CheckoutLevel } from "./checkout";
-import { DEFAULT_SETTINGS, playMatch, type Dart, type Turn, type X01Settings } from "./x01";
+import { dartsCounted, DEFAULT_SETTINGS, playMatch, type Dart, type Turn, type X01Settings } from "./x01";
 
 export type PracticeLeg = { darts: number; scored: number; checkout: number };
 
@@ -32,7 +32,7 @@ const settings = (start: number): X01Settings => ({ ...DEFAULT_SETTINGS, start, 
 function legOf(turns: Turn[], start: number) {
   const m = playMatch(settings(start), 1, turns);
   const leg = m.legs[0];
-  const darts = leg.turns.reduce((s, t) => s + t.dartsThrown, 0);
+  const darts = leg.turns.reduce((s, t) => s + dartsCounted(t), 0);
   const scored = leg.turns.reduce((s, t) => s + t.scored, 0);
   const last = leg.turns[leg.turns.length - 1];
   return { m, darts, scored, last };

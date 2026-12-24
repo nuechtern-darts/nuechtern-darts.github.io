@@ -11,7 +11,7 @@ import { Button } from "./bits";
 import { Entrance } from "./Login";
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-const FINE: SyncStatus = { offline: false, waiting: 0 };
+const FINE: SyncStatus = { offline: false, waiting: 0, lost: 0 };
 const never = () => () => {};
 const DAY = 86_400_000;
 

@@ -99,6 +99,15 @@ describe("X01", () => {
     expect(checkoutRate(st[0])).toBe(1);
     expect(st[1].darts).toBe(6);
   });
+
+  it("counts a bust as a whole visit", () => {
+    // 141 left, bust with the first dart of the visit after "T20 T19 0" (24 left)
+    const turns: Turn[] = [nine[0], nine[1], darts("T20", "T19", "0"), darts("T20"), darts("D12")];
+    const st = matchStats(playMatch(s501, 1, turns))[0];
+    expect(st.darts).toBe(3 * 4 + 1);
+    expect(st.bestLeg).toBe(13);
+    expect(average(st)).toBeCloseTo((501 / 13) * 3);
+  });
 });
 
 describe("Checkout", () => {
