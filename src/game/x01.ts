@@ -7,9 +7,17 @@
  * the list, fold again. A camera station or the keypad only ever appends darts
  * or edits an earlier dart.
  */
-import { makeScore, MISS, type Multiplier, type Score } from "@/vision/board";
+import { makeScore, MISS, scoreAt, type Multiplier, type Point, type Score } from "@/vision/board";
 
-export type Dart = Score;
+/** `at`: where its point stuck, in board millimetres ([x, y], seen from the front). Only the camera knows that; a typed dart has none. */
+export type Dart = Score & { at?: [number, number] };
+
+/** A dart with the place where it stuck, if that place is known and lies in the field that counts. */
+export function dartWithPlace(score: Score, tip: Point | null): Dart {
+  if (!tip || scoreAt(tip).label !== score.label) return score;
+  const round = (v: number) => Math.round(v * 10) / 10;
+  return { ...score, at: [round(tip.x), round(tip.y)] };
+}
 
 export type OutMode = "double" | "single" | "master";
 
@@ -279,6 +287,8 @@ export function correctDart(turns: Turn[], turnIndex: number, dartIndex: number,
   const t = turns[turnIndex];
   if (!t || t.kind !== "darts") return turns;
   const darts = [...t.darts];
+  // The same field again corrects nothing: the dart keeps its place.
+  if (darts[dartIndex]?.label === dart.label) return turns;
   darts[dartIndex] = dart;
   const out = [...turns];
   out[turnIndex] = { kind: "darts", darts };

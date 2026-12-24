@@ -16,8 +16,6 @@ export type Analysis = {
   darts: number;
   games: number;
   stats: PlayerStats;
-  /** Darts per field, key "segment-multiplier" (0-0 = miss). */
-  fields: Map<string, number>;
   /** The bed the player scores on (20 or 19) and how darts aimed there spread. */
   bed: { target: 20 | 19; darts: number; treble: number; single: number; left: number; right: number; other: number; leftField: number; rightField: number };
   doubles: DoubleRow[];
@@ -30,8 +28,6 @@ export type Analysis = {
   trend: number[];
 };
 
-export const fieldKey = (s: Score) => `${s.segment}-${s.multiplier}`;
-
 function neighbours(n: number): [number, number] {
   const i = SEGMENTS.indexOf(n as (typeof SEGMENTS)[number]);
   // Seen from the player: for the 20 at the top, the next field clockwise (1) is on the right.
@@ -39,7 +35,6 @@ function neighbours(n: number): [number, number] {
 }
 
 export function analyse(games: GameLike[], player: string): Analysis {
-  const fields = new Map<string, number>();
   let stats = emptyStats();
   const doubles = new Map<number, DoubleRow>();
   let doubleMissesOut = 0;
@@ -67,7 +62,6 @@ export function analyse(games: GameLike[], player: string): Analysis {
         let rem = t.remainingBefore;
         for (const d of t.turn.darts.slice(0, t.dartsThrown)) {
           darts++;
-          fields.set(fieldKey(d), (fields.get(fieldKey(d)) ?? 0) + 1);
           if (rem >= 100) scoring.push(d);
           if (out === "double" && oneDartFinish(rem, "double")) {
             const target = rem === 50 ? 25 : rem / 2;
@@ -109,7 +103,6 @@ export function analyse(games: GameLike[], player: string): Analysis {
     darts,
     games: nGames,
     stats,
-    fields,
     bed,
     doubles: [...doubles.values()].sort((a, b) => b.attempts - a.attempts),
     doubleMissesOut,

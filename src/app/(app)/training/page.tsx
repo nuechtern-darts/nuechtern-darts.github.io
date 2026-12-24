@@ -8,6 +8,7 @@ import { useColl } from "@/data/hooks";
 import type { Game } from "@/data/types";
 import { DEFAULT_SETTINGS } from "@/game/x01";
 import { MODE_INFO, MODE_LABEL, playMode, type GameMode, type ModeOptions } from "@/game/modes";
+import { boardDarts } from "@/game/heatmap";
 import { analyse, average, checkoutRate, first9, tips, type Analysis, type Tip } from "@/game/training";
 import { fmtAvg, fmtPct } from "@/game/stats";
 import { newFreeGame } from "@/logic/evening";
@@ -52,6 +53,7 @@ export default function TrainingPage() {
   // Training is personal: always the player of this account (or of this phone).
   const me = meId;
   const a = useMemo(() => (me && games ? analyse(games, me) : null), [games, me]);
+  const thrown = useMemo(() => (me && games ? boardDarts(games, me) : []), [games, me]);
   const tipList = useMemo(() => (a ? tips(a) : []), [a]);
   const tournaments = useColl("tournaments");
   const facts = useMemo(() => (me && games ? factsFor(me, games, tournaments ?? []) : null), [me, games, tournaments]);
@@ -132,14 +134,14 @@ export default function TrainingPage() {
 
             {/* Landscape: heatmap left, tips and quotas right. */}
             <div className="contents wide:grid wide:grid-cols-2 wide:items-start wide:gap-4">
-              {a && a.darts > 0 && (
+              {thrown.length > 0 && (
                 <div className="order-1 wide:order-none">
                   <Section title="Heatmap">
-                    <Heatmap fields={a.fields} total={a.darts} />
+                    <Heatmap darts={thrown} />
                   </Section>
                 </div>
               )}
-              <div className={`contents wide:flex wide:min-w-0 wide:flex-col wide:gap-3 ${a && a.darts > 0 ? "" : "wide:col-span-2"}`}>
+              <div className={`contents wide:flex wide:min-w-0 wide:flex-col wide:gap-3 ${thrown.length > 0 ? "" : "wide:col-span-2"}`}>
                 <Section title="Tipps für dich">
                   <div className="flex flex-col gap-2.5">
                     {tipList.map((t) => (

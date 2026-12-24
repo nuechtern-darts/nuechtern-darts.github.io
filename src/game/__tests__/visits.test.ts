@@ -36,6 +36,19 @@ function table(settings: Partial<X01Settings> = {}, turns: Turn[] = [], mode?: G
 }
 
 describe("camera visits in a game", () => {
+  it("keeps where a dart stuck, also when it is measured again, until somebody types it over", () => {
+    const t = table();
+    const see = (x: number) => t.see({ id: 1, done: false, darts: [{ score: { ...d("T20"), at: [x, 103] }, missing: false, unsure: false }] });
+    const place = () => (t.g.turns[0].kind === "darts" ? t.g.turns[0].darts[0].at : null);
+    see(1);
+    expect(place()).toEqual([1, 103]);
+    see(2);
+    expect(place()).toEqual([2, 103]);
+    t.g.turns = [darts("20")];
+    see(3);
+    expect(t.g.turns).toEqual([darts("20")]);
+  });
+
   it("writes darts as they land and moves on after the third", () => {
     const t = table();
     t.see(visit(1, "T20"));

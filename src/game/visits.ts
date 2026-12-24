@@ -62,10 +62,11 @@ function position(g: Playable, turns: Turn[]): Position {
 /** Does the dart at this place among the darts of the visit count (or decide whether the leg is over)? */
 export const dartCounts = (link: VisitLink, v: SeenVisit, i: number) => link.held || (!v.darts[i].missing && link.typed.length + v.darts.slice(0, i).filter((d) => !d.missing).length < link.wrote.length);
 
-const same = (a: Dart[], b: Dart[]) => a.length === b.length && a.every((d, i) => d.label === b[i].label);
+const sameDart = (a: Dart, b: Dart) => a.label === b.label && a.at?.[0] === b.at?.[0] && a.at?.[1] === b.at?.[1];
+const same = (a: Dart[], b: Dart[]) => a.length === b.length && a.every((d, i) => sameDart(d, b[i]));
 const dartsOf = (t: Turn | undefined): Dart[] | null => (t?.kind === "darts" ? t.darts : null);
 const sameVisit = (a: SeenVisit, b: SeenVisit) =>
-  a.done === b.done && a.darts.length === b.darts.length && a.darts.every((d, i) => d.score.label === b.darts[i].score.label && d.missing === b.darts[i].missing && d.unsure === b.darts[i].unsure);
+  a.done === b.done && a.darts.length === b.darts.length && a.darts.every((d, i) => sameDart(d.score, b.darts[i].score) && d.missing === b.darts[i].missing && d.unsure === b.darts[i].unsure);
 const copy = (v: SeenVisit): SeenVisit => ({ ...v, darts: v.darts.map((d) => ({ ...d })) });
 const put = (turns: Turn[], at: number, darts: Dart[]): Turn[] => [...turns.slice(0, at), ...(darts.length ? [{ kind: "darts" as const, darts }] : []), ...turns.slice(at + 1)];
 
