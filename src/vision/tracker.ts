@@ -154,7 +154,8 @@ const MM2 = (view: CanonicalView) => pxPerMm(view) ** 2;
 
 export class DartTracker {
   readonly view: CanonicalView;
-  private foot: Point;
+  /** The point right below the camera, in canonical px: darts lean away from it. */
+  readonly foot: Point;
   private dartsPerVisit: number;
   private refineTip?: TrackerOptions["refineTip"];
   ignoreShadows: boolean;
