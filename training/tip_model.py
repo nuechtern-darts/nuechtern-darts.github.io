@@ -15,7 +15,9 @@ Train:  python tip_model.py train --data synth.npz --real PAIRS_DIR --out runs/t
 Export: python tip_model.py export --weights runs/tip/last.pt --out ../public/models/tip.onnx
 
 PAIRS_DIR: meta.json ([{"k", "tip": [x, y]}]) with K-b.png / K-a.png, whole
-top-down views before and after a real dart (see scripts/eval-pairs.ts).
+top-down views before and after a real dart (see scripts/eval-pairs.ts). If they
+are only windows, "origin" is their place in the whole view. "new" marks darts
+no model has learned from yet.
 """
 from __future__ import annotations
 
@@ -32,6 +34,8 @@ import torch.nn.functional as F
 CROP = 192
 STRIDE = 2
 PPM = 720 / 464  # px per mm in the top-down view
+NEW_DART = 2.0  # how much more often a dart comes up that no model has learned from yet
+OTHER_FIELD = 0.4  # how often a dart from a white field is put onto another one
 
 
 def block(cin, cout, stride=1, dilation=1):
@@ -147,8 +151,10 @@ def window(b, a, tips, size: int, rng: np.random.Generator):
 class RealPairs:
     """Real darts: random windows out of whole before/after pictures, turned, scaled and mirrored."""
 
-    def __init__(self, folder: str, keep=None):
+    def __init__(self, folder: str, keep=None, bare: str | None = None):
         import cv2
+
+        from other_fields import OtherFields
 
         with open(os.path.join(folder, "meta.json")) as fh:
             meta = [m for m in json.load(fh) if keep is None or keep(m["k"])]
@@ -156,13 +162,22 @@ class RealPairs:
         for m in meta:
             b, a = (cv2.imread(os.path.join(folder, f"{m['k']}-{s}.png"))[..., ::-1].copy() for s in "ba")
             self.items.append((m["k"], b, a, np.array(m["tip"], np.float64)))
+        # darts no model has learned from yet come up more often
+        p = np.array([NEW_DART if m.get("new") else 1.0 for m in meta])
+        self.often = p / p.sum()
+        self.fields = OtherFields(bare) if bare else None
+        self.origins = [m.get("origin", [0, 0]) for m in meta]
+        self.lifted = [self.fields.lift(b, a, o, t) for (_, b, a, t), o in zip(self.items, self.origins)] if bare else []
 
     def batch(self, n: int, rng: np.random.Generator, size=CROP):
         import cv2
 
         B, A, T = [], [], []
         for _ in range(n):
-            _, b, a, tip = self.items[int(rng.integers(len(self.items)))]
+            i = int(rng.choice(len(self.items), p=self.often))
+            _, b, a, tip = self.items[i]
+            if self.fields and self.lifted[i] and rng.random() < OTHER_FIELD:
+                b, a = self.fields.put(b, self.lifted[i], self.origins[i], int(rng.integers(1, 20)), rng.uniform(0.3, 1.0))
             s, ang = rng.uniform(0.85, 1.18), rng.uniform(0, 2 * np.pi)
             # a little shear, as if the camera stood elsewhere
             M = np.array([[np.cos(ang), -np.sin(ang)], [np.sin(ang), np.cos(ang)]]) @ np.array([[s, rng.uniform(-0.12, 0.12)], [0, s * rng.uniform(0.92, 1.08)]])
@@ -202,7 +217,9 @@ def train(args):
     real = held = None
     if args.real:
         fold = lambda k: int(k.split(".")[0]) % args.folds
-        real = RealPairs(args.real, (lambda k: fold(k) != args.fold) if args.folds > 1 else None)
+        real = RealPairs(args.real, (lambda k: fold(k) != args.fold) if args.folds > 1 else None, args.bare)
+        if args.bare:
+            print(f"{sum(l is not None for l in real.lifted)} of {len(real.items)} darts can go onto other fields", flush=True)
         held = RealPairs(args.real, lambda k: fold(k) == args.fold) if args.folds > 1 else None
     model = TipNet(args.width)
     if args.resume:
@@ -259,6 +276,7 @@ def main():
     t = sub.add_parser("train")
     t.add_argument("--data", required=True, help="drawn windows from canon_scene.py")
     t.add_argument("--real", help="folder with real before/after pictures")
+    t.add_argument("--bare", help="folder with whole views of the bare board: real darts also learn on other fields")
     t.add_argument("--out", default="runs/tip")
     t.add_argument("--steps", type=int, default=2000)
     t.add_argument("--batch", type=int, default=24)

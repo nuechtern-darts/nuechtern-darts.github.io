@@ -35,7 +35,7 @@ prepare() {
 learn() { # name, threads, steps, more options
   local name=$1 threads=$2 steps=$3
   shift 3
-  nohup "$PY" training/tip_model.py train --data "$W/drawn.npz" --real "$W/pairs" --resume "$HOME_DIR/live.pt" \
+  nohup "$PY" training/tip_model.py train --data "$W/drawn.npz" --real "$W/pairs" --bare "$HOME_DIR/leer" --resume "$HOME_DIR/live.pt" \
     --out "$W/$name" --steps "$steps" --batch 24 --real-batch 12 --lr 5e-4 --threads "$threads" "$@" > "$W/$name.log" 2>&1 &
 }
 
