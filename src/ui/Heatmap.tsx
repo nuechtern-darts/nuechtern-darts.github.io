@@ -5,14 +5,14 @@ import { density, fieldCounts, groupOf, placesOf, type Group, type Thrown } from
 import { RADII, SEGMENTS, type Point } from "@/vision/board";
 import { Segmented } from "./bits";
 
-/** Sequential scale on the dark plate: one hue (cyan), dark → bright. */
-const STEPS = ["#2a3a44", "#2f5866", "#3a7b8a", "#4aa3b3", "#62d8e8"];
+/** Heat colours, as Jonas wants them: few darts are cool, many are red. */
+const STEPS = ["#2b5a9e", "#2fa58c", "#f5d53a", "#f5892a", "#e3261c"];
 const EMPTY = "#262a32";
 /** Radius (mm) of the board picture, with the numbers. */
 const VIEW = 200;
 const ZOOM = 3;
 /** The group's middle. */
-const MARK = "#ffe100";
+const MARK = "#62d8e8";
 
 const RINGS: [number, number, number][] = [
   [RADII.outerBull, RADII.trebleInner, 1],
@@ -128,7 +128,7 @@ function Legend() {
   );
 }
 
-/** The soft cloud under the darts, as a picture (cyan, see-through where nothing landed). */
+/** The soft cloud under the darts, as a picture (see-through where nothing landed). */
 function cloud(places: Point[], sigma: number): string {
   const d = density(places, VIEW, sigma);
   const cv = document.createElement("canvas");
@@ -273,7 +273,7 @@ function Fields({ fields, total }: { fields: Map<string, number>; total: number 
               key={`${seg}-${r0}`}
               d={sector(r0, r1, mid - 9, mid + 9)}
               fill={colour(count(seg, mult), max)}
-              stroke={isSel(seg, mult) ? "#ffe100" : "#14161b"}
+              stroke={isSel(seg, mult) ? "#ffffff" : "#14161b"}
               strokeWidth={isSel(seg, mult) ? 3 : 1}
               onClick={() => pick(seg, mult)}
               className="cursor-pointer"
@@ -282,8 +282,8 @@ function Fields({ fields, total }: { fields: Map<string, number>; total: number 
             </path>
           ));
         })}
-        <circle r={RADII.outerBull} fill={colour(count(25, 1), max)} stroke={isSel(25, 1) ? "#ffe100" : "#14161b"} strokeWidth={isSel(25, 1) ? 3 : 1} onClick={() => pick(25, 1)} />
-        <circle r={RADII.innerBull} fill={colour(count(25, 2), max)} stroke={isSel(25, 2) ? "#ffe100" : "#14161b"} strokeWidth={isSel(25, 2) ? 3 : 1} onClick={() => pick(25, 2)} />
+        <circle r={RADII.outerBull} fill={colour(count(25, 1), max)} stroke={isSel(25, 1) ? "#ffffff" : "#14161b"} strokeWidth={isSel(25, 1) ? 3 : 1} onClick={() => pick(25, 1)} />
+        <circle r={RADII.innerBull} fill={colour(count(25, 2), max)} stroke={isSel(25, 2) ? "#ffffff" : "#14161b"} strokeWidth={isSel(25, 2) ? 3 : 1} onClick={() => pick(25, 2)} />
         <Numbers />
       </svg>
       <Legend />
