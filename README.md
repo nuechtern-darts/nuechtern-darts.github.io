@@ -87,6 +87,8 @@ Regeln:
 - Es zählt nur das Ergebnis an neuen Darts (`new darts`), die das Modell von heute und das Probemodell beide nie gesehen haben. Das fertige Modell hat alle Darts gesehen, seine Trefferzahl daran sagt nichts.
 - Online geht ein neues Modell nur, wenn es an neuen Darts mehr Felder richtig hat und in den gezeichneten Spielen (`learn.sh drawn`) nicht mehr als 1 % verliert (weniger ist Zufall).
 - Eine dunkle Stahlspitze ist auf einem schwarzen Feld nicht zu sehen, auch nicht für den, der die Darts prüft. Darum setzt `training/other_fields.py` Darts von weißen Feldern samt bekannter Spitze auf andere Felder derselben Scheibe (die leeren Scheiben liegen in `$LEARN_HOME/leer`). So lernt das Modell, wie weit die Spitze aus dem Barrel ragt.
+- Der Weißabgleich der Kamera springt manchmal zwischen dem Bild davor und dem danach (bis zu 20 % mehr Blau). Das Modell traute dann keiner Stelle mehr. Beim Training bekommt darum ein Teil der Bilder danach einen Farbstich (`CAST` in `training/tip_model.py`).
+- Zum Schluss werden die neuen Gewichte zur Hälfte mit denen des Modells gemischt, das online ist (`--keep 0.5`). An neuen Darts bringt das fast genauso viel, und das Modell verlernt nicht, was in den letzten Würfen nicht vorkam.
 - Die Sammlung behält höchstens 6000 Darts, schwierige zuerst (`learn.py tidy`).
 
 Einzelne Schritte von Hand:
