@@ -36,6 +36,10 @@ STRIDE = 2
 PPM = 720 / 464  # px per mm in the top-down view
 NEW_DART = 2.0  # how much more often a dart comes up that no model has learned from yet
 OTHER_FIELD = 0.4  # how often a dart from a white field is put onto another one
+# The camera's white balance moves between two pictures: seen up to 20 % more
+# blue and 21 levels more on black (R, G, B), and the model then trusted nothing.
+CAST = 0.3
+CAST_GAIN, CAST_BIAS = (0.02, 0.06, 0.2), (2.0, 3.0, 20.0)
 
 
 def block(cin, cout, stride=1, dilation=1):
@@ -131,7 +135,9 @@ def augment(b, a, tips, rng: np.random.Generator):
     u = lambda lo, hi, c=1: torch.from_numpy(rng.uniform(lo, hi, (n, 1, 1, c))).float()
     gain, gamma, bias = u(0.75, 1.3) * u(0.94, 1.06, 3), u(0.85, 1.2), u(-4, 10)
     tone = lambda x: (255 * (x.float() / 255).pow(gamma) * gain + bias)
-    return tone(b).clamp(0, 255), (tone(a) * u(0.97, 1.03)).clamp(0, 255), t
+    cast = torch.from_numpy(rng.uniform(-1, 1, (n, 1, 1, 1)) * (rng.random((n, 1, 1, 1)) < CAST)).float()
+    a = tone(a) * u(0.97, 1.03) * (1 + cast * torch.tensor(CAST_GAIN)) + cast * torch.tensor(CAST_BIAS)
+    return tone(b).clamp(0, 255), a.clamp(0, 255), t
 
 
 def window(b, a, tips, size: int, rng: np.random.Generator):
@@ -208,6 +214,11 @@ class RealPairs:
         return out
 
 
+def mixed(old: dict, new: dict, keep: float) -> dict:
+    """Weights between the old model and the new one: learns nearly as much and forgets less."""
+    return {k: old[k] * keep + v * (1 - keep) if v.is_floating_point() else v for k, v in new.items()}
+
+
 def train(args):
     torch.set_num_threads(args.threads or os.cpu_count() or 4)
     data = dict(np.load(args.data))
@@ -255,6 +266,9 @@ def train(args):
                 line += f" | held out: median {np.median(e):.2f} mm, within 3 mm {np.mean(e < 3):.2f}"
             print(line, flush=True)
             torch.save(model.state_dict(), os.path.join(args.out, "last.pt"))
+    if args.resume and args.keep:
+        model.load_state_dict(mixed(torch.load(args.resume, map_location="cpu"), model.state_dict(), args.keep))
+        torch.save(model.state_dict(), os.path.join(args.out, "last.pt"))
     if held:
         for k, (e, c, _) in held.evaluate(model, spread=8).items():
             print(f"  {k:5s} {e:6.2f} mm  sure {c:.2f}")
@@ -289,6 +303,7 @@ def main():
     t.add_argument("--threads", type=int, default=0)
     t.add_argument("--seed", type=int, default=0)
     t.add_argument("--resume")
+    t.add_argument("--keep", type=float, default=0.0, help="share of the weights of --resume that stays in the result")
     e = sub.add_parser("export")
     e.add_argument("--weights", required=True)
     e.add_argument("--out", required=True)
