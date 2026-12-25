@@ -17,7 +17,7 @@ import { visitTotal, type TrackedDart, type TrackerEvent, type Visit } from "@/v
 import { autoCalibrate, GOOD_QUALITY, MIN_QUALITY } from "@/vision/autocalib";
 import { refineBoard } from "@/vision/snap";
 import type { RunModel } from "@/vision/tipModel";
-import { nextZoom, zoomToFit } from "@/vision/zoom";
+import { nextZoom, TIGHT_FILL, zoomToFit } from "@/vision/zoom";
 import { CameraWatch, clockMs, FrameGrabber, keepAwake, largestPicture, setZoom, startCamera, stopCamera, zoomRange, type ZoomRange } from "./camera";
 import { loadCalibration, loadOptions, loadStats, saveCalibration, saveStats, type Stats } from "./settings";
 import { log } from "./stationLog";
@@ -423,7 +423,8 @@ export class Detector {
     if (!pts || !range || !this.state.autoZoom || this.restarting) return;
     // board positions from before the last zoom are out of date
     if (this.zooming || clockMs() - this.zoomedAt < 2000) return;
-    const z = nextZoom(range.value, zoomToFit(pts, this.video.videoWidth, this.video.videoHeight), range.min, range.max);
+    const { videoWidth: w, videoHeight: h } = this.video;
+    const z = nextZoom(range.value, zoomToFit(pts, w, h), range.min, range.max, zoomToFit(pts, w, h, TIGHT_FILL));
     if (z === null) return;
     void this.changeZoom(z).then((set) => {
       if (set !== null) this.flash(`Kamera zoomt an die Scheibe heran (${set.toFixed(1)}×).`);

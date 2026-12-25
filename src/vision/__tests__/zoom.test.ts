@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextZoom, zoomToFit, ZOOM_FILL } from "../zoom";
+import { nextZoom, TIGHT_FILL, zoomToFit, ZOOM_FILL } from "../zoom";
 import { calibrationBoardPoints, RADII } from "../board";
 
 /** Board straight in front of the camera, centred at (cx, cy), pxPerMm pixels per mm (y down in the picture). */
@@ -31,6 +31,23 @@ describe("zoom to fit", () => {
     expect(nextZoom(5, 2, 1, 5)).toBeNull();
     expect(nextZoom(2, 0.9, 1, 5)).toBeCloseTo(1.8);
     expect(nextZoom(1, 0.9, 1, 5)).toBeNull();
+  });
+
+  it("stays with the main camera as long as the whole board fits", () => {
+    // a board off to one side, as wide as zoom 0.9 would like it, seen at several zooms
+    const next = (zoom: number, pxPerMm: number) => {
+      const pts = frontal(540 - 80 * zoom, 960, pxPerMm * zoom);
+      return nextZoom(zoom, zoomToFit(pts, 1080, 1920), 0.5, 10, zoomToFit(pts, 1080, 1920, TIGHT_FILL));
+    };
+    expect(next(0.5, 1.9)).toBe(1);
+    expect(next(0.9, 1.9)).toBe(1);
+    expect(next(1, 1.9)).toBeNull();
+    // too close for the main camera
+    const wide = next(1, 2.4)!;
+    expect(wide).toBeLessThan(0.9);
+    expect(next(wide, 2.4)).toBeNull();
+    // plenty of room
+    expect(next(0.5, 1.2)).toBeGreaterThan(1.1);
   });
 });
 
