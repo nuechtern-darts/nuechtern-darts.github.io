@@ -413,6 +413,9 @@ const SAME_LOOK_MM = 1.5;
 /** Two new darts closer than this (mm) in one picture are one dart that came apart in the difference picture. */
 const SAME_DART_MM = 4;
 
+/** A tip this close (mm) to that of a dart that was there before: the model may have measured the old one, which moved a little when it was touched. */
+const SAME_TIP_MM = 3;
+
 /**
  * Let the tip model measure every new dart in `events` and drop what is no
  * dart: the shadow or flight of a dart that came apart into two changes, and
@@ -430,11 +433,26 @@ export async function refineNewDarts(
   const answers = new Map<number, TipPrediction | null>();
   // while pulling, the picture before still shows the dart that was just taken out
   for (const d of darts) answers.set(d.id, await askModel(run, view, d.source === "late" ? tracker.withoutDart(after, d) : before, after, d));
+  const drop = new Set<TrackedDart>();
+  const known = tracker.visit.darts.filter((o) => !darts.includes(o) && !o.removed && o.tip);
+  for (const d of darts) {
+    const p = answers.get(d.id);
+    if (!p || d.source === "late") continue;
+    const old = known.find((o) => mmBetween(view, p.tip, boardToCanonical(view, o.tip!)) < SAME_TIP_MM);
+    // no new dart to be seen, only an old one that moved
+    if ((old || p.confidence < MODEL_SURE) && known.some((o) => tracker.onlyNudged(d, o))) {
+      drop.add(d);
+      continue;
+    }
+    if (!old) continue;
+    // look once more, with the old dart standing as it did before
+    const again = await askModel(run, view, before, tracker.unmoved(before, after, old), d);
+    if (again && again.confidence >= MODEL_SURE && mmBetween(view, again.tip, boardToCanonical(view, old.tip!)) >= SAME_TIP_MM) answers.set(d.id, again);
+  }
   const sure = (d: TrackedDart) => answers.get(d.id)?.confidence ?? null;
   // the surest first: it keeps its place when two changes belong to one dart
   const kept: TrackedDart[] = [];
-  const drop = new Set<TrackedDart>();
-  for (const d of [...darts].sort((a, b) => (sure(b) ?? 0) - (sure(a) ?? 0))) {
+  for (const d of darts.filter((x) => !drop.has(x)).sort((a, b) => (sure(b) ?? 0) - (sure(a) ?? 0))) {
     const p = answers.get(d.id);
     if (p && nothingLanded(tracker, view, d, p.confidence, after)) drop.add(d);
     else if (p && p.confidence >= MODEL_MIN_CONFIDENCE) {
@@ -467,6 +485,8 @@ function nothingLanded(tracker: DartTracker, view: CanonicalView, d: TrackedDart
   if (sure < MODEL_ONLY_RING && onlyOnRing(view, d)) return true;
   return tracker.edgesLeft(d, after) >= (sure < MODEL_NO_DART ? SOME_EDGES : SAME_EDGES);
 }
+
+const mmBetween = (view: CanonicalView, a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) / pxPerMm(view);
 
 /** Does the change lie completely outside, on the number ring? */
 function onlyOnRing(view: CanonicalView, d: TrackedDart): boolean {
