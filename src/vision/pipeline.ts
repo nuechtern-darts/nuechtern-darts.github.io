@@ -454,6 +454,7 @@ export async function refineNewDarts(
   const sure = (d: TrackedDart) => answers.get(d.id)?.confidence ?? null;
   // the surest first: it keeps its place when two changes belong to one dart
   const kept: TrackedDart[] = [];
+  const unseen: TrackedDart[] = [];
   for (const d of darts.filter((x) => !drop.has(x)).sort((a, b) => (sure(b) ?? 0) - (sure(a) ?? 0))) {
     const p = answers.get(d.id);
     if (p && nothingLanded(tracker, view, d, p.confidence, after)) drop.add(d);
@@ -469,8 +470,11 @@ export async function refineNewDarts(
       if (inFront.length) tracker.hide(d, inFront);
       else if (p.confidence >= HIDDEN_BELOW) tracker.learnLength(d);
       kept.push(d);
-    } else if (p && kept.length > 0) drop.add(d);
+    } else if (p) unseen.push(d);
   }
+  // what the model cannot measure is at most one dart, that of the largest change: the rest are pieces of it
+  unseen.sort((a, b) => b.pixels.length - a.pixels.length);
+  for (const d of unseen.slice(kept.length > 0 ? 0 : 1)) drop.add(d);
   if (!drop.size) return { events, answers };
   for (const d of drop) tracker.removeDart(d.id);
   const complete = tracker.visit.phase === "complete";

@@ -95,6 +95,13 @@ describe("what the tip model does not take for a dart", () => {
     expect(await refine(t, picture(sharp), picture(sharp, { ...sharp, x: 9 }), 0.09)).toEqual(["dart"]);
   });
 
+  it("counts once if it comes in several pieces", async () => {
+    const t = tracker();
+    expect(await refine(t, picture(), picture({ ...other, h: 40 }, sharp), 0.09)).toEqual(["dart"]);
+    expect(t.visit.darts).toHaveLength(1);
+    expect(Math.abs(t.visit.darts[0].tip!.x)).toBeLessThan(5);
+  });
+
   it("is no dart if every edge is where it was", async () => {
     // a large patch gets darker, with all the lines on it
     const lines = (k: number) => Array.from({ length: 12 }, (_, i): Box => ({ x: 0, y: 105 + i * 8, w: 30, h: 4, colour: Math.round(230 * k) }));

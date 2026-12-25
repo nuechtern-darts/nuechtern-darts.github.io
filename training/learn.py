@@ -229,7 +229,7 @@ def pairs(home: Home, out: str):
         k = f"{number[d['visit']]}.{d['id']}"
         for s, img in zip("ba", home.views(d)):
             cv2.imwrite(os.path.join(out, f"{k}-{s}.png"), img, [cv2.IMWRITE_PNG_COMPRESSION, 1])
-        meta.append({"k": k, "tip": d["tip"], "score": d["label"], "origin": d["origin"]})
+        meta.append({"k": k, "tip": d["tip"], "score": d["label"], "origin": d["origin"], "new": not d.get("model")})
     with open(os.path.join(out, "meta.json"), "w") as fh:
         json.dump(meta, fh)
     print(len(meta), "darts")
