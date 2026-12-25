@@ -3,6 +3,10 @@ import { calibrationBoardPoints, polar, RADII, type Point } from "./board";
 
 /** Share of the picture (each way, around the middle) the whole board may fill after zooming. */
 export const ZOOM_FILL = 0.85;
+/** Share of the picture the whole board may fill at most, rather than changing to the wide-angle camera. */
+export const TIGHT_FILL = 0.97;
+/** From this zoom on an iPhone takes its main camera. Below, it takes the wide-angle one, whose picture is much darker and softer. */
+export const MAIN_CAMERA = 1;
 
 /**
  * How much closer the camera may zoom so the whole board (number ring
@@ -27,10 +31,19 @@ export function zoomToFit(points: Point[], width: number, height: number, fill =
   return Number.isFinite(f) ? f : 1;
 }
 
-/** The zoom to set next, or null when the current one is close enough (no hunting back and forth). */
-export function nextZoom(current: number, factor: number, min: number, max: number): number | null {
-  const target = Math.min(max, Math.max(min, current * factor));
+/**
+ * The zoom to set next, or null when the current one is close enough (no
+ * hunting back and forth). `room` is how much closer the camera may zoom until
+ * the board only just fits (TIGHT_FILL): as long as it does, the main camera
+ * stays in use. The two cameras see the board from slightly different places,
+ * so changing to the main one takes a little more room than staying with it.
+ */
+export function nextZoom(current: number, factor: number, min: number, max: number, room = factor): number | null {
+  const wide = current < MAIN_CAMERA;
+  const mainFits = current * room >= MAIN_CAMERA * (wide ? 1.03 : 1);
+  const target = Math.min(max, Math.max(min, mainFits ? MAIN_CAMERA : 0, current * factor));
   if (Math.abs(target - current) < 0.05) return null;
+  if (wide && mainFits) return target;
   // zoom in only when it gains clearly, zoom out as soon as the board is cut off
   if (factor > 1 && factor < 1.12) return null;
   if (factor <= 1 && factor > 0.98) return null;
