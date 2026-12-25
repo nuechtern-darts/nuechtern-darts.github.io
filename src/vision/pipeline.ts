@@ -241,7 +241,7 @@ export class StationPipeline {
   private async measureAgain(dart: TrackedDart, pixels: Int32Array, before: RGBAImage, after: RGBAImage, twice = false): Promise<TrackerEvent[]> {
     if (!this.tipModel || !dart.tip) return [];
     const old = boardToCanonical(this.view, dart.tip);
-    const p = await askModel(this.tipModel, this.view, before, after, dart, pixels);
+    const p = await askModel(this.tipModel, this.tracker, before, after, dart, pixels);
     if (!p || p.confidence < (twice ? MODEL_SURE : MODEL_MIN_CONFIDENCE)) return [];
     if (twice) {
       const last = this.glimpses.get(dart.id);
@@ -413,6 +413,11 @@ const SAME_LOOK_MM = 1.5;
 /** Two new darts closer than this (mm) in one picture are one dart that came apart in the difference picture. */
 const SAME_DART_MM = 4;
 
+/** A tip this close (mm) to that of a dart that was there before: the model may have measured the old one, which moved a little when it was touched. */
+const SAME_TIP_MM = 3;
+/** Points of two darts can be that close, though: a second look that is less sure than the first by this much does not count. */
+const LESS_SURE = 0.1;
+
 /**
  * Let the tip model measure every new dart in `events` and drop what is no
  * dart: the shadow or flight of a dart that came apart into two changes, and
@@ -429,12 +434,27 @@ export async function refineNewDarts(
   const darts = events.flatMap((e) => (e.type === "dart" && e.dart.tip ? [e.dart] : []));
   const answers = new Map<number, TipPrediction | null>();
   // while pulling, the picture before still shows the dart that was just taken out
-  for (const d of darts) answers.set(d.id, await askModel(run, view, d.source === "late" ? tracker.withoutDart(after, d) : before, after, d));
+  for (const d of darts) answers.set(d.id, await askModel(run, tracker, d.source === "late" ? tracker.withoutDart(after, d) : before, after, d));
+  const drop = new Set<TrackedDart>();
+  const known = tracker.visit.darts.filter((o) => !darts.includes(o) && !o.removed && o.tip);
+  for (const d of darts) {
+    const p = answers.get(d.id);
+    if (!p || d.source === "late") continue;
+    const old = known.find((o) => mmBetween(view, p.tip, boardToCanonical(view, o.tip!)) < SAME_TIP_MM);
+    // no new dart to be seen, only an old one that moved
+    if ((old || p.confidence < MODEL_SURE) && known.some((o) => tracker.onlyNudged(d, o))) {
+      drop.add(d);
+      continue;
+    }
+    if (!old) continue;
+    // look once more, with the old dart standing as it did before
+    const again = await askModel(run, tracker, before, tracker.unmoved(before, after, old), d);
+    if (again && again.confidence >= Math.max(MODEL_SURE, p.confidence - LESS_SURE) && mmBetween(view, again.tip, boardToCanonical(view, old.tip!)) >= SAME_TIP_MM) answers.set(d.id, again);
+  }
   const sure = (d: TrackedDart) => answers.get(d.id)?.confidence ?? null;
   // the surest first: it keeps its place when two changes belong to one dart
   const kept: TrackedDart[] = [];
-  const drop = new Set<TrackedDart>();
-  for (const d of [...darts].sort((a, b) => (sure(b) ?? 0) - (sure(a) ?? 0))) {
+  for (const d of darts.filter((x) => !drop.has(x)).sort((a, b) => (sure(b) ?? 0) - (sure(a) ?? 0))) {
     const p = answers.get(d.id);
     if (p && nothingLanded(tracker, view, d, p.confidence, after)) drop.add(d);
     else if (p && p.confidence >= MODEL_MIN_CONFIDENCE) {
@@ -468,6 +488,8 @@ function nothingLanded(tracker: DartTracker, view: CanonicalView, d: TrackedDart
   return tracker.edgesLeft(d, after) >= (sure < MODEL_NO_DART ? SOME_EDGES : SAME_EDGES);
 }
 
+const mmBetween = (view: CanonicalView, a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) / pxPerMm(view);
+
 /** Does the change lie completely outside, on the number ring? */
 function onlyOnRing(view: CanonicalView, d: TrackedDart): boolean {
   return d.pixels.every((i) => {
@@ -477,11 +499,11 @@ function onlyOnRing(view: CanonicalView, d: TrackedDart): boolean {
 }
 
 /** The tip model's answer for one dart (canonical px), or null if there was none in time. */
-async function askModel(run: RunModel, view: CanonicalView, before: RGBAImage, after: RGBAImage, dart: TrackedDart, pixels = dart.pixels): Promise<TipPrediction | null> {
-  const around = boardToCanonical(view, dart.tip!);
+async function askModel(run: RunModel, tracker: DartTracker, before: RGBAImage, after: RGBAImage, dart: TrackedDart, pixels = dart.pixels): Promise<TipPrediction | null> {
+  const around = boardToCanonical(tracker.view, dart.tip!);
   // never let a stuck model stop the station: give up after a few seconds
   // (and if it fails, the dart keeps its classical tip)
-  const answer = predictTip(run, before, after, around, { pixels, width: after.width }).catch(() => null);
+  const answer = predictTip(run, before, after, around, { pixels, width: after.width, foot: tracker.foot }).catch(() => null);
   return Promise.race([answer, new Promise<null>((r) => setTimeout(() => r(null), MODEL_TIMEOUT_MS))]);
 }
 

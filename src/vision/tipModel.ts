@@ -63,11 +63,14 @@ export function decodeTip(out: Float32Array, allowed?: Uint8Array): TipPredictio
   return { tip: { x, y }, confidence: conf };
 }
 
-/** Where the changed pixels of a new dart lie, in canonical px. */
-export type ChangedArea = { pixels: Int32Array; width: number };
+/** Where the changed pixels of a new dart lie, in canonical px, and the point right below the camera. */
+export type ChangedArea = { pixels: Int32Array; width: number; foot?: Point };
 
 /** The dart's point can be nearly invisible: look this far (px) around the changed pixels. */
 const REACH = 24;
+
+/** Seen from above, a dart leans away from the camera: its point is never farther from it than this share of the dart (real darts: at most 0.61). */
+const POINT_BEFORE = 0.8;
 
 /**
  * Top left corner of the model's window: around the whole changed area, so a
@@ -93,14 +96,20 @@ export function tipWindow(around: Point, area?: ChangedArea): { left: number; to
   return { left: Math.round(cx - TIP_CROP / 2), top: Math.round(cy - TIP_CROP / 2) };
 }
 
-/** Heatmap cells within REACH of the changed area. */
+/** Heatmap cells within REACH of the changed area, but not at the far end of it: that is the flight. */
 function cellsNear(area: ChangedArea, left: number, top: number): Uint8Array {
   const m = new Uint8Array(OUT * OUT);
   for (const i of area.pixels) {
     const u = ((i % area.width) - left) >> 1, v = (((i / area.width) | 0) - top) >> 1;
     if (u >= 0 && v >= 0 && u < OUT && v < OUT) m[v * OUT + u] = 1;
   }
-  return dilate(m, OUT, OUT, REACH / STRIDE);
+  const near = dilate(m, OUT, OUT, REACH / STRIDE);
+  const { foot, pixels, width } = area;
+  if (!foot || !pixels.length) return near;
+  const far = Float32Array.from(pixels, (i) => Math.hypot((i % width) - foot.x, ((i / width) | 0) - foot.y)).sort();
+  const limit = far[Math.floor(POINT_BEFORE * (far.length - 1))] + 2 * STRIDE;
+  for (let k = 0; k < near.length; k++) if (Math.hypot(((k % OUT) + 0.5) * STRIDE + left - foot.x, (((k / OUT) | 0) + 0.5) * STRIDE + top - foot.y) > limit) near[k] = 0;
+  return near;
 }
 
 /**

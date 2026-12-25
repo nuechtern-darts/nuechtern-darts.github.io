@@ -115,6 +115,9 @@ export type TrackerOptions = {
   ignoreShadows?: boolean;
 };
 
+/** A dart that is touched by another one moves by up to this much (mm). */
+const NUDGED_MM = 3;
+
 /** A "dart" that is gone again within this time was a flicker. */
 const FLICKER_MS = 1500;
 
@@ -151,7 +154,8 @@ const MM2 = (view: CanonicalView) => pxPerMm(view) ** 2;
 
 export class DartTracker {
   readonly view: CanonicalView;
-  private foot: Point;
+  /** The point right below the camera, in canonical px: darts lean away from it. */
+  readonly foot: Point;
   private dartsPerVisit: number;
   private refineTip?: TrackerOptions["refineTip"];
   ignoreShadows: boolean;
@@ -596,6 +600,28 @@ export class DartTracker {
   dartsAt(p: Point, reachMm: number, except: TrackedDart): TrackedDart[] {
     const w = this.view.size, r = reachMm * pxPerMm(this.view);
     return this.others(except).filter((o) => o.pixels.some((i) => Math.hypot((i % w) + 0.5 - p.x, ((i / w) | 0) + 0.5 - p.y) < r));
+  }
+
+  /** Did `d` change nothing but the place of the known dart `old`, which stands a little differently now? A dart beside it shows more. */
+  onlyNudged(d: TrackedDart, old: TrackedDart): boolean {
+    const around = this.placeOf(old), ppm = pxPerMm(this.view);
+    return d.pixels.reduce((n, i) => n + (around[i] ? 0 : 1), 0) < MIN_DART_MM2 * ppm * ppm;
+  }
+
+  /** The picture `after`, but with this dart as it stood in `before`. */
+  unmoved(before: RGBAImage, after: RGBAImage, d: TrackedDart): RGBAImage {
+    const around = this.placeOf(d);
+    const data = new Uint8ClampedArray(after.data);
+    for (let i = 0; i < around.length; i++) if (around[i]) data.set(before.data.subarray(i * 4, i * 4 + 4), i * 4);
+    return { ...after, data };
+  }
+
+  /** Every pixel this dart may cover once it was touched. */
+  private placeOf(d: TrackedDart): Uint8Array {
+    const w = this.view.size;
+    const m = new Uint8Array(w * w);
+    for (const i of d.pixels) m[i] = 1;
+    return dilate(m, w, w, Math.round(NUDGED_MM * pxPerMm(this.view)));
   }
 
   /** The other darts in the board that touch the visible part of this one. */

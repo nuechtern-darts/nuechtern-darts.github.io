@@ -64,4 +64,19 @@ describe("tip model helpers", () => {
     expect(p.tip.x).toBeCloseTo(361 + 1, 5);
     expect(p.tip.y).toBeCloseTo(361 + 1, 5);
   });
+
+  it("does not take the flight for the point", async () => {
+    const img = createImage(720, 720);
+    // the camera hangs on the left, the dart goes from x = 300 to 400
+    const pixels = Int32Array.from({ length: 101 }, (_, i) => 360 * 720 + 300 + i);
+    const { left, top } = tipWindow({ x: 350, y: 360 }, { pixels, width: 720 });
+    const out = new Float32Array(3 * 128 * 128);
+    out.fill(-10, 0, 128 * 128);
+    const cell = (x: number) => ((360 - top) >> 1) * 128 + ((x - left) >> 1);
+    out[cell(400)] = 6;
+    out[cell(300)] = 1;
+    const at = async (foot?: { x: number; y: number }) => (await predictTip(async () => out, img, img, { x: 350, y: 360 }, { pixels, width: 720, foot }))!.tip.x;
+    expect(await at()).toBeCloseTo(400, -1);
+    expect(await at({ x: -200, y: 360 })).toBeCloseTo(300, -1);
+  });
 });

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { Point } from "../board";
 import { boardToCanonical, DEFAULT_VIEW, pxPerMm } from "../calibration";
 import { createImage, type RGBAImage } from "../image";
 import { refineNewDarts } from "../pipeline";
+import { tipWindow } from "../tipModel";
 import { DartTracker, type TrackerEvent } from "../tracker";
 
 const SIZE = DEFAULT_VIEW.size;
@@ -102,5 +104,47 @@ describe("what the tip model does not take for a dart", () => {
       t.reset(patch(1));
       expect(await refine(t, patch(1), patch(0.75), sure)).toEqual(left);
     }
+  });
+});
+
+describe("a dart that is touched by another one", () => {
+  const nudged: Box = { ...sharp, x: 2, y: 151 };
+  /** The dart `sharp` is in the board and moves a little, maybe because of `more`. The model answers with these places, one after the other. */
+  const touch = async (more: Box[], ...answers: (Point | null)[]) => {
+    const t = tracker();
+    const before = picture(sharp), after = picture(nudged, ...more);
+    t.process(before, 1000);
+    const events = t.process(after, 5000);
+    const old = t.visit.darts[0], d = t.visit.darts[1];
+    const { left, top } = tipWindow(boardToCanonical(DEFAULT_VIEW, d.tip!), { pixels: d.pixels, width: SIZE });
+    const run = async () => {
+      const at = boardToCanonical(DEFAULT_VIEW, answers.shift() ?? old.tip!);
+      const out = new Float32Array(3 * 128 * 128);
+      out.fill(-10, 0, 128 * 128);
+      out[Math.floor((at.y - top) / 2) * 128 + Math.floor((at.x - left) / 2)] = 3;
+      return out;
+    };
+    const refined = await refineNewDarts(run, t, DEFAULT_VIEW, before, after, events);
+    return { t, events: names(refined.events), left: answers.length };
+  };
+
+  it("is not counted a second time", async () => {
+    const { t, events } = await touch([], null);
+    expect(events).toEqual([]);
+    expect(t.visit.darts).toHaveLength(1);
+  });
+
+  it("is not measured in place of the new one", async () => {
+    const { t, events, left } = await touch([{ ...sharp, x: 14, y: 140 }], null, { x: 14, y: 95 });
+    expect(events).toEqual(["dart"]);
+    expect(left).toBe(0);
+    expect(t.visit.darts[1].tip!.x).toBeCloseTo(14, 0);
+    expect(t.visit.darts[1].tip!.y).toBeCloseTo(95, 0);
+  });
+
+  it("does not hide a dart whose point is right beside its own", async () => {
+    const { t, events } = await touch([{ ...sharp, x: 11 }], null, null);
+    expect(events).toEqual(["dart"]);
+    expect(t.visit.darts).toHaveLength(2);
   });
 });
